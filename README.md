@@ -8,10 +8,16 @@ Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL, Flyway, 
 
 ## Chạy trên máy
 
-Cần JDK 21 và Docker đang chạy.
+Chỉ cần Docker đang chạy:
 
 ```bash
 cp .env.example .env
+docker compose up --build
+```
+
+Khi sửa code thì chạy riêng database và ứng dụng cho nhanh (cần JDK 21):
+
+```bash
 docker compose up -d --wait db
 ./mvnw spring-boot:run
 ```

@@ -1,0 +1,6 @@
+# Chỉ đưa vào image những gì cần để build, nhờ vậy .env không bao giờ lọt vào
+*
+!.mvn
+!mvnw
+!pom.xml
+!src
