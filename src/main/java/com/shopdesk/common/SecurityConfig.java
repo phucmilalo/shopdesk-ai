@@ -36,6 +36,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/*").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // Chỉ là tài liệu mô tả; gọi API trong đó vẫn cần token
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // API mới mặc định phải đăng nhập, quên khai báo cũng không bị hở
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server
