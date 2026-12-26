@@ -1,6 +1,30 @@
 import { startConversations } from './conversations.js';
-import { api, logout } from './session.js';
+import { loadDocuments } from './documents.js';
+import { loadOrders } from './orders.js';
+import { api, currentUser, logout } from './session.js';
+import { loadStaff } from './staff.js';
 import { $, run, showError } from './ui.js';
+
+/** Hàm chạy mỗi khi mở tab. Hội thoại tự cập nhật qua WebSocket nên không cần tải lại. */
+const TABS = {
+  conversations: () => {},
+  documents: loadDocuments,
+  orders: loadOrders,
+  staff: loadStaff,
+};
+
+function showTab() {
+  const requested = location.hash.slice(1);
+  // Nhân viên chỉ có tab hội thoại. API cũng tự chặn, đây chỉ là để khỏi hiện màn hình lỗi.
+  const active = currentUser().isOwner && Object.hasOwn(TABS, requested) ? requested : 'conversations';
+  for (const name of Object.keys(TABS)) $(name).hidden = name !== active;
+  $('tabs').querySelectorAll('a').forEach(link => {
+    if (link.hash === `#${active}`) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  showError(null);
+  TABS[active]();
+}
 
 try {
   const shop = await api('/api/shop');
@@ -11,6 +35,9 @@ try {
     setTimeout(() => { $('copy-link').textContent = 'Chép link chat'; }, 2000);
   }));
   $('logout').addEventListener('click', () => run($('logout'), logout));
+  $('tabs').hidden = !currentUser().isOwner;
+  addEventListener('hashchange', showTab);
+  showTab();
   startConversations();
 } catch (error) {
   showError(error.message);
