@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Chat với shop</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/chat.css">
 </head>
 <body>
@@ -21,12 +22,12 @@
 
   <footer>
     <p id="error" role="alert" hidden></p>
-    <form id="composer">
+    <form id="composer" class="composer">
       <label for="content" class="visually-hidden">Tin nhắn của bạn</label>
       <textarea id="content" rows="1" maxlength="1000" placeholder="Nhập tin nhắn…"></textarea>
-      <button id="send">Gửi</button>
+      <button id="send" class="primary">Gửi</button>
     </form>
-    <button id="restart" type="button" hidden>Bắt đầu cuộc trò chuyện mới</button>
+    <button id="restart" type="button" class="primary" hidden>Bắt đầu cuộc trò chuyện mới</button>
   </footer>
 
   <script type="module" src="js/chat.js"></script>

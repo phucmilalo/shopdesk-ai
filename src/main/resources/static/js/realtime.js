@@ -2,7 +2,7 @@
  * Nghe một kênh qua WebSocket, tự kết nối lại khi mất mạng.
  * Chỉ dùng ba lệnh STOMP (CONNECT, SUBSCRIBE, MESSAGE) nên không cần thêm thư viện.
  *
- * getHeaders được gọi lại mỗi lần kết nối, vì access token có thể đã đổi.
+ * getHeaders được gọi lại mỗi lần kết nối, vì access token có thể đã đổi. Hàm này được phép bất đồng bộ.
  * onConnected chạy sau mỗi lần kết nối, để tải lại những gì bị lỡ lúc mất mạng.
  */
 export function listen(topic, { getHeaders, onConnected, onUpdate }) {
@@ -31,9 +31,11 @@ export function listen(topic, { getHeaders, onConnected, onUpdate }) {
     socket.send([command, ...lines, '', '\0'].join('\n'));
   }
 
-  function receive(frame) {
+  async function receive(frame) {
     if (frame.startsWith('CONNECTED')) {
-      send('SUBSCRIBE', { id: '0', destination: topic, ...getHeaders() });
+      const headers = await Promise.resolve(getHeaders()).catch(() => null);
+      if (!headers) return socket.close(); // không lấy được token thì đóng để thử lại sau
+      send('SUBSCRIBE', { id: '0', destination: topic, ...headers });
       onConnected();
     } else if (frame.startsWith('MESSAGE')) {
       onUpdate(JSON.parse(frame.slice(frame.indexOf('\n\n') + 2).replace(/\0\n*$/, '')));

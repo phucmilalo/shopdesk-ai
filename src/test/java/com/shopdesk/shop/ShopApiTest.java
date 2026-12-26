@@ -1,5 +1,7 @@
 package com.shopdesk.shop;
 
+import java.util.List;
+
 import com.jayway.jsonpath.JsonPath;
 import com.shopdesk.IntegrationTest;
 import com.shopdesk.TestAccounts;
@@ -8,8 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,8 +39,12 @@ class ShopApiTest {
     }
 
     @Test
-    void chatPageIsPublicButShopInfoIsNot() throws Exception {
-        mvc.perform(get("/chat.html")).andExpect(status().isOk());
+    void pagesArePublicButShopInfoIsNot() throws Exception {
+        for (String page : List.of("/", "/index.html", "/login.html", "/chat.html")) {
+            mvc.perform(get(page))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Security-Policy", containsString("default-src 'self'")));
+        }
         mvc.perform(get("/js/chat.js")).andExpect(status().isOk());
         mvc.perform(get("/api/shop")).andExpect(status().isUnauthorized());
     }

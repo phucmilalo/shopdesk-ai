@@ -1,0 +1,59 @@
+export const $ = id => document.getElementById(id);
+
+export function showError(message) {
+  $('error').textContent = message ?? '';
+  $('error').hidden = !message;
+}
+
+/** Khóa nút trong lúc chờ, để bấm hai lần không gửi hai lần. Lỗi thì hiện ở #error. */
+export async function run(button, action) {
+  if (button.disabled) return;
+  button.disabled = true;
+  showError(null);
+  try {
+    await action();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/** Tạo phần tử với chữ thuần. Không dùng innerHTML ở đâu cả, để dữ liệu chứa mã HTML không chạy được. */
+export function element(tag, { className = '', text = '' } = {}, ...children) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  node.append(...children);
+  return node;
+}
+
+export function formatTime(iso) {
+  const date = new Date(iso);
+  const isToday = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString('vi-VN', {
+    hour: '2-digit', minute: '2-digit', ...(!isToday && { day: '2-digit', month: '2-digit' }),
+  });
+}
+
+/** Một tin có thể tới hai lần (từ REST và từ WebSocket), nên bỏ qua tin đã hiện. */
+export function showMessage(container, { id, content, createdAt }, isMine) {
+  if ($(`m${id}`)) return;
+  const time = element('time', { text: formatTime(createdAt) });
+  time.dateTime = createdAt;
+  const bubble = element('div', { className: isMine ? 'message mine' : 'message', text: content }, time);
+  bubble.id = `m${id}`;
+  container.append(bubble);
+  container.scrollTop = container.scrollHeight;
+}
+
+/** Enter để gửi, Shift+Enter để xuống dòng. */
+export function submitOnEnter(textarea) {
+  textarea.addEventListener('keydown', event => {
+    // isComposing: đang gõ dở dấu tiếng Việt thì Enter chỉ để chốt chữ
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      textarea.form.requestSubmit();
+    }
+  });
+}

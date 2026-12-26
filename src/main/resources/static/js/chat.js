@@ -1,6 +1,9 @@
+import { request } from './http.js';
 import { listen } from './realtime.js';
+import { $, run, showError, showMessage, submitOnEnter } from './ui.js';
 
 const shopKey = new URLSearchParams(location.search).get('shop') ?? '';
+const shopPath = `/api/public/shops/${encodeURIComponent(shopKey)}`;
 const storageKey = `chat:${shopKey}`;
 const STATUS_TEXT = {
   BOT: 'Trợ lý tự động đang trả lời',
@@ -9,32 +12,15 @@ const STATUS_TEXT = {
   CLOSED: 'Cuộc trò chuyện đã kết thúc',
 };
 
-const $ = id => document.getElementById(id);
-
 /** { id, token } của hội thoại đang mở. Giữ trong localStorage để tải lại trang vẫn chat tiếp được. */
 let conversation = JSON.parse(localStorage.getItem(storageKey));
 let stopListening = () => {};
 
-async function api(path, options = {}) {
-  const response = await fetch(`/api/public${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', 'X-Visitor-Token': conversation?.token ?? '' },
-  }).catch(() => {
-    throw new Error('Không có kết nối mạng, hãy thử lại');
-  });
-  const body = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw Object.assign(new Error(body?.detail ?? 'Có lỗi xảy ra, hãy thử lại'), { status: response.status });
-  }
-  return body;
-}
+const conversationApi = (action, options) => request(`/api/public/conversations/${conversation.id}/${action}`, {
+  ...options, headers: { 'X-Visitor-Token': conversation.token },
+});
 
-const conversationApi = (action, options) => api(`/conversations/${conversation.id}/${action}`, options);
-
-function showError(message) {
-  $('error').textContent = message ?? '';
-  $('error').hidden = !message;
-}
+const show = message => showMessage($('messages'), message, message.sender === 'CUSTOMER');
 
 function showStatus(status) {
   $('status').textContent = STATUS_TEXT[status] ?? '';
@@ -44,27 +30,11 @@ function showStatus(status) {
   $('restart').hidden = status !== 'CLOSED';
 }
 
-/** Một tin có thể tới hai lần (từ REST và từ WebSocket), nên bỏ qua tin đã hiện. */
-function showMessage({ id, sender, content, createdAt }) {
-  if (document.getElementById(`m${id}`)) return;
-  const bubble = document.createElement('div');
-  bubble.id = `m${id}`;
-  bubble.className = sender === 'CUSTOMER' ? 'message mine' : 'message';
-  // textContent chứ không phải innerHTML, để tin chứa mã HTML không chạy được
-  bubble.textContent = content;
-  const time = document.createElement('time');
-  time.dateTime = createdAt;
-  time.textContent = new Date(createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  bubble.append(time);
-  $('messages').append(bubble);
-  $('messages').scrollTop = $('messages').scrollHeight;
-}
-
 async function reload() {
   try {
     const history = await conversationApi('messages');
     showStatus(history.status);
-    history.messages.forEach(showMessage);
+    history.messages.forEach(show);
   } catch (error) {
     if (error.status === 404) reset();
     else showError(error.message);
@@ -77,7 +47,7 @@ function open() {
     onConnected: reload,
     onUpdate: update => {
       if (update.status) showStatus(update.status);
-      if (update.message) showMessage(update.message);
+      if (update.message) show(update.message);
     },
   });
 }
@@ -94,25 +64,11 @@ function reset() {
 /** Chỉ tạo hội thoại khi khách gửi tin đầu tiên, để hàng chờ không đầy hội thoại trống. */
 async function ensureConversation() {
   if (conversation) return;
-  const started = await api(`/shops/${encodeURIComponent(shopKey)}/conversations`, { method: 'POST' });
+  const started = await request(`${shopPath}/conversations`, { method: 'POST' });
   conversation = { id: started.id, token: started.visitorToken };
   localStorage.setItem(storageKey, JSON.stringify(conversation));
   showStatus(started.status);
   open();
-}
-
-/** Khóa nút trong lúc chờ, để bấm hai lần không gửi hai lần. */
-async function run(button, action) {
-  if (button.disabled) return;
-  button.disabled = true;
-  showError(null);
-  try {
-    await action();
-  } catch (error) {
-    showError(error.message);
-  } finally {
-    button.disabled = false;
-  }
 }
 
 $('composer').addEventListener('submit', event => {
@@ -121,19 +77,12 @@ $('composer').addEventListener('submit', event => {
   if (!content) return;
   run($('send'), async () => {
     await ensureConversation();
-    showMessage(await conversationApi('messages', { method: 'POST', body: JSON.stringify({ content }) }));
+    show(await conversationApi('messages', { method: 'POST', body: { content } }));
     $('content').value = '';
     $('content').focus();
   });
 });
-
-$('content').addEventListener('keydown', event => {
-  // isComposing: đang gõ dở dấu tiếng Việt thì Enter chỉ để chốt chữ
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
-    $('composer').requestSubmit();
-  }
-});
+submitOnEnter($('content'));
 
 $('handoff').addEventListener('click', () => run($('handoff'), async () => {
   await conversationApi('handoff', { method: 'POST' });
@@ -156,7 +105,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 try {
-  const shop = await api(`/shops/${encodeURIComponent(shopKey)}`);
+  const shop = await request(shopPath);
   $('shop-name').textContent = shop.name;
   document.title = `Chat với ${shop.name}`;
   if (conversation) open();

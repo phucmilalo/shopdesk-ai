@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopDesk AI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="app">
+  <header>
+    <h1 id="shop-name">ShopDesk AI</h1>
+    <button id="copy-link" type="button">Chép link chat</button>
+    <button id="logout" type="button">Đăng xuất</button>
+  </header>
+  <p id="error" role="alert" hidden></p>
+
+  <main id="conversations" class="conversations">
+    <section class="queue" aria-label="Danh sách hội thoại">
+      <div id="filters" class="filters">
+        <button type="button" data-status="WAITING" aria-pressed="true">Hàng chờ <span id="waiting-count"></span></button>
+        <button type="button" data-status="ASSIGNED" aria-pressed="false">Đang hỗ trợ</button>
+        <button type="button" data-status="CLOSED" aria-pressed="false">Đã kết thúc</button>
+      </div>
+      <ul id="conversation-list"></ul>
+      <p id="conversation-note" class="note"></p>
+    </section>
+
+    <section id="thread" class="thread" aria-label="Nội dung hội thoại" hidden>
+      <div class="thread-head">
+        <button id="back" type="button">← Danh sách</button>
+        <h2 id="thread-title"></h2>
+        <button id="claim" type="button" class="primary">Nhận hội thoại</button>
+        <button id="close" type="button">Kết thúc</button>
+      </div>
+      <div id="messages" role="log" aria-label="Tin nhắn" tabindex="0"></div>
+      <p id="thread-note" class="note"></p>
+      <form id="composer" class="composer">
+        <label for="content" class="visually-hidden">Câu trả lời</label>
+        <textarea id="content" rows="1" maxlength="4000" placeholder="Nhập câu trả lời…"></textarea>
+        <button id="send" class="primary">Gửi</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -42,10 +42,10 @@ public class StaffConversationService {
     }
 
     @Transactional(readOnly = true)
-    public ConversationHistory read(long id) {
+    public StaffConversationView read(long id) {
         Conversation conversation = conversations.findByIdAndShopId(id, currentShop.shopId())
                 .orElseThrow(StaffConversationService::notFound);
-        return new ConversationHistory(conversation.getStatus(),
+        return new StaffConversationView(conversation.getStatus(), conversation.isAssignedTo(currentShop.userId()),
                 messages.findByConversationIdOrderById(id).stream().map(MessageResponse::from).toList());
     }
 

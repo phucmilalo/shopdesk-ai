@@ -20,7 +20,7 @@ Trên Windows PowerShell, dùng `copy` thay cho `cp` và `.\mvnw.cmd` thay cho `
 
 Kiểm tra: mở http://localhost:8080/actuator/health, thấy `"status":"UP"` là được. Xem và gọi thử API tại http://localhost:8080/swagger-ui.html.
 
-Trang chat của khách: `http://localhost:8080/chat.html?shop=<publicKey>`. Lấy `publicKey` bằng `GET /api/shop` sau khi đăng nhập.
+Mở http://localhost:8080 để tạo shop và đăng nhập. Bấm **Chép link chat** rồi mở link đó ở trình duyệt khác để nhắn tin như một khách hàng.
 
 ## Test
 
