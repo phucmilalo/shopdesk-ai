@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập – ShopDesk AI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="login">
+  <main>
+    <h1>ShopDesk AI</h1>
+    <p id="error" role="alert" hidden></p>
+
+    <form id="login" class="stack">
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Đăng nhập</button>
+      <button type="button" data-show="register">Tạo shop mới</button>
+    </form>
+
+    <form id="register" class="stack" hidden>
+      <label>Tên shop <input name="shopName" maxlength="100" required></label>
+      <label>Tên của bạn <input name="fullName" maxlength="100" autocomplete="name" required></label>
+      <label>Email <input name="email" type="email" maxlength="254" autocomplete="username" required></label>
+      <label>Mật khẩu, ít nhất 8 ký tự
+        <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="primary">Tạo shop</button>
+      <button type="button" data-show="login">Tôi đã có tài khoản</button>
+    </form>
+  </main>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

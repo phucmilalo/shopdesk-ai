@@ -31,6 +31,9 @@ public class SecurityConfig {
                 // API dùng header Authorization nên trang khác không giả request được.
                 // Cookie refresh có SameSite=Strict, xem AuthController.
                 .csrf(csrf -> csrf.disable())
+                // Trình duyệt chỉ chạy script từ chính trang này, nên lỡ có chỗ chèn được mã thì mã đó cũng không chạy
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'")))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/auth/*").permitAll()
@@ -39,7 +42,8 @@ public class SecurityConfig {
                         // Quyền nghe từng kênh được kiểm tra trong module realtime
                         .requestMatchers("/ws").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/chat.html", "/js/**", "/css/**").permitAll()
+                        // Chỉ là giao diện; dữ liệu trong đó lấy qua API có kiểm tra quyền
+                        .requestMatchers("/", "/index.html", "/login.html", "/chat.html", "/js/**", "/css/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Chỉ là tài liệu mô tả; gọi API trong đó vẫn cần token
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()

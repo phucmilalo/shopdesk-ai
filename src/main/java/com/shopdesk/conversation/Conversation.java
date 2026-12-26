@@ -57,6 +57,10 @@ class Conversation {
         return shopId;
     }
 
+    boolean isAssignedTo(long userId) {
+        return assignedTo != null && assignedTo == userId;
+    }
+
     ConversationStatus getStatus() {
         return status;
     }

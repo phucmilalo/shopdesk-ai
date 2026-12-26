@@ -39,7 +39,7 @@ class StaffConversationController {
     }
 
     @GetMapping("/{id}/messages")
-    ConversationHistory read(@PathVariable long id) {
+    StaffConversationView read(@PathVariable long id) {
         return conversations.read(id);
     }
 

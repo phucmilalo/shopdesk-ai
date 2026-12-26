@@ -44,7 +44,10 @@ class StaffConversationApiTest {
         act(agent, visitor, "claim").andExpect(status().isNoContent());
         reply(agent, visitor, "Còn bạn nhé").andExpect(status().isCreated());
 
-        read(agent, visitor).andExpect(jsonPath("$.messages[*].sender", contains("CUSTOMER", "AGENT")));
+        read(agent, visitor)
+                .andExpect(jsonPath("$.assignedToMe").value(true))
+                .andExpect(jsonPath("$.messages[*].sender", contains("CUSTOMER", "AGENT")));
+        read(owner, visitor).andExpect(jsonPath("$.assignedToMe").value(false));
         visitors.read(visitor)
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.messages[*].content", contains("Còn hàng không?", "Còn bạn nhé")));
