@@ -2,7 +2,7 @@
 
 Dịch vụ web giúp nhiều shop online trả lời khách: chatbot trả lời trước dựa trên tài liệu của shop, nhân viên tiếp quản khi bot không chắc.
 
-**Đang làm.** Hiện có: đăng ký, đăng nhập, quản lý nhân viên, tách dữ liệu từng shop.
+**Đang làm.** Hiện có: đăng ký, đăng nhập, quản lý nhân viên, quản lý tài liệu, tách dữ liệu từng shop.
 
 Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL, Flyway, Testcontainers, GitHub Actions.
 
@@ -18,7 +18,7 @@ docker compose up -d --wait db
 
 Trên Windows PowerShell, dùng `copy` thay cho `cp` và `.\mvnw.cmd` thay cho `./mvnw`.
 
-Kiểm tra: mở http://localhost:8080/actuator/health, thấy `"status":"UP"` là được.
+Kiểm tra: mở http://localhost:8080/actuator/health, thấy `"status":"UP"` là được. Xem và gọi thử API tại http://localhost:8080/swagger-ui.html.
 
 ## Test
 

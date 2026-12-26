@@ -69,4 +69,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleAccessDenied() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Bạn không có quyền làm việc này");
     }
+
+    /** Lỗi ngoài dự kiến: chi tiết chỉ ghi vào log, không gửi ra ngoài. */
+    @ExceptionHandler(Exception.class)
+    ProblemDetail handleUnexpected(Exception ex) {
+        logger.error("Lỗi ngoài dự kiến", ex);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Hệ thống gặp lỗi, hãy thử lại sau");
+    }
 }
