@@ -34,7 +34,12 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/auth/*").permitAll()
+                        // Khách không có tài khoản; từng API tự kiểm tra mã khách
+                        .requestMatchers("/api/public/**").permitAll()
+                        // Quyền nghe từng kênh được kiểm tra trong module realtime
+                        .requestMatchers("/ws").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/chat.html", "/js/**", "/css/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Chỉ là tài liệu mô tả; gọi API trong đó vẫn cần token
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()

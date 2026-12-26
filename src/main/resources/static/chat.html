@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chat với shop</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/chat.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1 id="shop-name">Chat với shop</h1>
+      <p id="status" role="status"></p>
+    </div>
+    <button id="handoff" type="button" hidden>Gặp nhân viên</button>
+    <button id="close" type="button" hidden>Kết thúc</button>
+  </header>
+
+  <main id="messages" role="log" aria-label="Tin nhắn" tabindex="0"></main>
+
+  <footer>
+    <p id="error" role="alert" hidden></p>
+    <form id="composer">
+      <label for="content" class="visually-hidden">Tin nhắn của bạn</label>
+      <textarea id="content" rows="1" maxlength="1000" placeholder="Nhập tin nhắn…"></textarea>
+      <button id="send">Gửi</button>
+    </form>
+    <button id="restart" type="button" hidden>Bắt đầu cuộc trò chuyện mới</button>
+  </footer>
+
+  <script type="module" src="js/chat.js"></script>
+</body>
+</html>
