@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: shopdesk
+  config:
+    # Đọc .env khi chạy trên máy cá nhân. Trên server thì dùng biến môi trường.
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shopdesk}
+    username: ${DB_USERNAME:shopdesk}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway tạo bảng, Hibernate chỉ kiểm tra entity có khớp không
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+shopdesk:
+  auth:
+    jwt-secret: ${SHOPDESK_JWT_SECRET}
+    access-token-ttl: 15m
+    refresh-token-ttl: 14d

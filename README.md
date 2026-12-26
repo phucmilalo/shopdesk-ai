@@ -1,0 +1,29 @@
+# ShopDesk AI
+
+Dịch vụ web giúp nhiều shop online trả lời khách: chatbot trả lời trước dựa trên tài liệu của shop, nhân viên tiếp quản khi bot không chắc.
+
+**Đang làm.** Hiện có: đăng ký, đăng nhập, quản lý nhân viên, tách dữ liệu từng shop.
+
+Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL, Flyway, Testcontainers, GitHub Actions.
+
+## Chạy trên máy
+
+Cần JDK 21 và Docker đang chạy.
+
+```bash
+cp .env.example .env
+docker compose up -d --wait db
+./mvnw spring-boot:run
+```
+
+Trên Windows PowerShell, dùng `copy` thay cho `cp` và `.\mvnw.cmd` thay cho `./mvnw`.
+
+Kiểm tra: mở http://localhost:8080/actuator/health, thấy `"status":"UP"` là được.
+
+## Test
+
+```bash
+./mvnw verify
+```
+
+Test chạy với PostgreSQL thật trong Docker, không cần bật database trước.

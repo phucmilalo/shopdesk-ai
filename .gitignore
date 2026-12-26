@@ -1,0 +1,22 @@
+# Bí mật và cấu hình riêng của máy
+.env
+.env.*
+!.env.example
+
+# Ghi chú nội bộ
+*.md
+!README.md
+docs/
+
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+HELP.md
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/

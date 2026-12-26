@@ -1,0 +1,19 @@
+package com.shopdesk;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+
+/** Chạy cả ứng dụng với PostgreSQL thật trong Docker. Mọi test dùng chung một database nên phải tự tạo dữ liệu riêng. */
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@SpringBootTest(properties = "shopdesk.auth.jwt-secret=khoa-chi-dung-cho-test-0123456789abcdef")
+@AutoConfigureMockMvc
+@Import({TestDatabase.class, TestAccounts.class})
+public @interface IntegrationTest {
+}
