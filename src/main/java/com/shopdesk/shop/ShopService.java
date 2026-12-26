@@ -1,5 +1,6 @@
 package com.shopdesk.shop;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -17,5 +18,9 @@ public class ShopService {
     @Transactional
     public Shop create(String name) {
         return shops.save(new Shop(name.strip(), UUID.randomUUID().toString()));
+    }
+
+    public Optional<Shop> findByPublicKey(String publicKey) {
+        return shops.findByPublicKey(publicKey);
     }
 }

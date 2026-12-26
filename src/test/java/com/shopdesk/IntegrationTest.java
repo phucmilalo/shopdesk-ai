@@ -14,6 +14,6 @@ import org.springframework.context.annotation.Import;
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(properties = "shopdesk.auth.jwt-secret=khoa-chi-dung-cho-test-0123456789abcdef")
 @AutoConfigureMockMvc
-@Import({TestDatabase.class, TestAccounts.class})
+@Import({TestDatabase.class, TestAccounts.class, TestVisitors.class})
 public @interface IntegrationTest {
 }

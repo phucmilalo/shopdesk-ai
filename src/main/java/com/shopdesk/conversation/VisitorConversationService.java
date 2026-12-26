@@ -1,0 +1,87 @@
+package com.shopdesk.conversation;
+
+import java.time.Duration;
+import java.time.Instant;
+
+import com.shopdesk.common.ConflictException;
+import com.shopdesk.common.NotFoundException;
+import com.shopdesk.common.SecretToken;
+import com.shopdesk.shop.Shop;
+import com.shopdesk.shop.ShopService;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Phía khách. Khách không có tài khoản, nên mọi việc đều cần đúng mã khách của hội thoại đó. */
+@Service
+public class VisitorConversationService {
+
+    private static final int MAX_MESSAGES_PER_MINUTE = 20;
+
+    private final ConversationRepository conversations;
+    private final MessageRepository messages;
+    private final ShopService shops;
+
+    VisitorConversationService(ConversationRepository conversations, MessageRepository messages, ShopService shops) {
+        this.conversations = conversations;
+        this.messages = messages;
+        this.shops = shops;
+    }
+
+    @Transactional
+    public StartedConversation start(String shopPublicKey) {
+        Shop shop = shops.findByPublicKey(shopPublicKey)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy shop"));
+        String token = SecretToken.generate();
+        Conversation conversation = conversations.save(new Conversation(shop.getId(), SecretToken.hash(token)));
+        return new StartedConversation(conversation.getId(), token, shop.getName(), conversation.getStatus());
+    }
+
+    @Transactional(readOnly = true)
+    public ConversationHistory read(long id, String visitorToken) {
+        Conversation conversation = find(id, visitorToken);
+        return new ConversationHistory(conversation.getStatus(),
+                messages.findByConversationIdOrderById(id).stream().map(MessageResponse::from).toList());
+    }
+
+    @Transactional
+    public MessageResponse send(long id, String visitorToken, String content) {
+        find(id, visitorToken);
+        Instant now = Instant.now();
+        // UPDATE trước rồi mới đếm: nó khóa dòng hội thoại, nên nhiều tin gửi cùng lúc cũng không vượt giới hạn
+        if (conversations.touchIfOpen(id, now) == 0) {
+            throw closed();
+        }
+        long recent = messages.countByConversationIdAndSenderTypeAndCreatedAtAfter(
+                id, SenderType.CUSTOMER, now.minus(Duration.ofMinutes(1)));
+        if (recent >= MAX_MESSAGES_PER_MINUTE) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Bạn gửi quá nhanh, hãy đợi một phút");
+        }
+        return MessageResponse.from(messages.save(new Message(id, SenderType.CUSTOMER, content)));
+    }
+
+    @Transactional
+    public void requestAgent(long id, String visitorToken) {
+        if (find(id, visitorToken).getStatus() == ConversationStatus.CLOSED) {
+            throw closed();
+        }
+        // Đang chờ hoặc đã có nhân viên thì câu UPDATE không đổi gì
+        conversations.moveFromBotToQueue(id, Instant.now());
+    }
+
+    @Transactional
+    public void close(long id, String visitorToken) {
+        find(id, visitorToken);
+        conversations.closeIfOpen(id, Instant.now());
+    }
+
+    private Conversation find(long id, String visitorToken) {
+        return conversations.findByIdAndVisitorTokenHash(id, SecretToken.hash(visitorToken))
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hội thoại"));
+    }
+
+    private static ConflictException closed() {
+        return new ConflictException("Hội thoại đã kết thúc");
+    }
+}
