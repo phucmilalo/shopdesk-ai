@@ -1,5 +1,6 @@
 package com.shopdesk.common;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,7 +12,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableMethodSecurity
@@ -20,7 +23,10 @@ public class SecurityConfig {
     public static final String ROLE_CLAIM = "role";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
+        var bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
         return http
                 // API dùng header Authorization nên trang khác không giả request được.
                 // Cookie refresh có SameSite=Strict, xem AuthController.
@@ -32,7 +38,14 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         // API mới mặc định phải đăng nhập, quên khai báo cũng không bị hở
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
+                .oauth2ResourceServer(server -> server
+                        .jwt(Customizer.withDefaults())
+                        // Lỗi 401 xảy ra ở filter, trước controller, nên phải tự chuyển sang GlobalExceptionHandler.
+                        // bearerEntryPoint chỉ thêm header WWW-Authenticate, không ghi body.
+                        .authenticationEntryPoint((request, response, ex) -> {
+                            bearerEntryPoint.commence(request, response, ex);
+                            exceptionResolver.resolveException(request, response, null, ex);
+                        }))
                 .build();
     }
 

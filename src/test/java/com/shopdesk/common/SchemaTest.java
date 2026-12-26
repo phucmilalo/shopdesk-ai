@@ -46,6 +46,21 @@ class SchemaTest {
     }
 
     @Test
+    void shopPublicKeyIsUnique() {
+        insertShop("same-key");
+
+        assertThatThrownBy(() -> insertShop("same-key")).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    void refreshTokenHashIsUnique() {
+        long user = insertUser(insertShop(), "a@example.com");
+        insertRefreshToken(user);
+
+        assertThatThrownBy(() -> insertRefreshToken(user)).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
     void conversationCannotBeAssignedToAnotherShopsAgent() {
         long agentOfOtherShop = insertUser(insertShop(), "agent@example.com");
         long shop = insertShop();
@@ -59,8 +74,17 @@ class SchemaTest {
     }
 
     private long insertShop() {
+        return insertShop(UUID.randomUUID().toString());
+    }
+
+    private long insertShop(String publicKey) {
         return jdbc.queryForObject("INSERT INTO shops (name, public_key) VALUES ('Shop', ?) RETURNING id",
-                Long.class, UUID.randomUUID().toString());
+                Long.class, publicKey);
+    }
+
+    private void insertRefreshToken(long userId) {
+        jdbc.update("INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, now())",
+                userId, "0".repeat(64));
     }
 
     private long insertUser(long shopId, String email) {
