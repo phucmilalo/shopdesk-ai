@@ -53,6 +53,10 @@ class Conversation {
         return id;
     }
 
+    Long getShopId() {
+        return shopId;
+    }
+
     ConversationStatus getStatus() {
         return status;
     }

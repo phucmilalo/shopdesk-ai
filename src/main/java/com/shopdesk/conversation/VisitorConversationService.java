@@ -8,6 +8,7 @@ import com.shopdesk.common.NotFoundException;
 import com.shopdesk.common.SecretToken;
 import com.shopdesk.shop.Shop;
 import com.shopdesk.shop.ShopService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,11 +23,14 @@ public class VisitorConversationService {
     private final ConversationRepository conversations;
     private final MessageRepository messages;
     private final ShopService shops;
+    private final ApplicationEventPublisher events;
 
-    VisitorConversationService(ConversationRepository conversations, MessageRepository messages, ShopService shops) {
+    VisitorConversationService(ConversationRepository conversations, MessageRepository messages, ShopService shops,
+            ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
         this.shops = shops;
+        this.events = events;
     }
 
     @Transactional
@@ -35,7 +39,13 @@ public class VisitorConversationService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy shop"));
         String token = SecretToken.generate();
         Conversation conversation = conversations.save(new Conversation(shop.getId(), SecretToken.hash(token)));
+        events.publishEvent(new StatusChanged(shop.getId(), conversation.getId(), conversation.getStatus()));
         return new StartedConversation(conversation.getId(), token, shop.getName(), conversation.getStatus());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasAccess(long id, String visitorToken) {
+        return conversations.findByIdAndVisitorTokenHash(id, SecretToken.hash(visitorToken)).isPresent();
     }
 
     @Transactional(readOnly = true)
@@ -47,7 +57,7 @@ public class VisitorConversationService {
 
     @Transactional
     public MessageResponse send(long id, String visitorToken, String content) {
-        find(id, visitorToken);
+        long shopId = find(id, visitorToken).getShopId();
         Instant now = Instant.now();
         // UPDATE trước rồi mới đếm: nó khóa dòng hội thoại, nên nhiều tin gửi cùng lúc cũng không vượt giới hạn
         if (conversations.touchIfOpen(id, now) == 0) {
@@ -58,22 +68,29 @@ public class VisitorConversationService {
         if (recent >= MAX_MESSAGES_PER_MINUTE) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Bạn gửi quá nhanh, hãy đợi một phút");
         }
-        return MessageResponse.from(messages.save(new Message(id, SenderType.CUSTOMER, content)));
+        MessageResponse message = MessageResponse.from(messages.save(new Message(id, SenderType.CUSTOMER, content)));
+        events.publishEvent(new MessageSent(shopId, id, message));
+        return message;
     }
 
     @Transactional
     public void requestAgent(long id, String visitorToken) {
-        if (find(id, visitorToken).getStatus() == ConversationStatus.CLOSED) {
+        Conversation conversation = find(id, visitorToken);
+        if (conversation.getStatus() == ConversationStatus.CLOSED) {
             throw closed();
         }
         // Đang chờ hoặc đã có nhân viên thì câu UPDATE không đổi gì
-        conversations.moveFromBotToQueue(id, Instant.now());
+        if (conversations.moveFromBotToQueue(id, Instant.now()) == 1) {
+            events.publishEvent(new StatusChanged(conversation.getShopId(), id, ConversationStatus.WAITING));
+        }
     }
 
     @Transactional
     public void close(long id, String visitorToken) {
-        find(id, visitorToken);
-        conversations.closeIfOpen(id, Instant.now());
+        long shopId = find(id, visitorToken).getShopId();
+        if (conversations.closeIfOpen(id, Instant.now()) == 1) {
+            events.publishEvent(new StatusChanged(shopId, id, ConversationStatus.CLOSED));
+        }
     }
 
     private Conversation find(long id, String visitorToken) {

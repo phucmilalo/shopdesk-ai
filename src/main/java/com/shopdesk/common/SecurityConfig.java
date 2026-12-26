@@ -36,6 +36,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/*").permitAll()
                         // Khách không có tài khoản; từng API tự kiểm tra mã khách
                         .requestMatchers("/api/public/**").permitAll()
+                        // Quyền nghe từng kênh được kiểm tra trong module realtime
+                        .requestMatchers("/ws").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Chỉ là tài liệu mô tả; gọi API trong đó vẫn cần token
