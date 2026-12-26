@@ -1,0 +1,49 @@
+/**
+ * Nghe một kênh qua WebSocket, tự kết nối lại khi mất mạng.
+ * Chỉ dùng ba lệnh STOMP (CONNECT, SUBSCRIBE, MESSAGE) nên không cần thêm thư viện.
+ *
+ * getHeaders được gọi lại mỗi lần kết nối, vì access token có thể đã đổi.
+ * onConnected chạy sau mỗi lần kết nối, để tải lại những gì bị lỡ lúc mất mạng.
+ */
+export function listen(topic, { getHeaders, onConnected, onUpdate }) {
+  let socket;
+  let retryTimer;
+  let stopped = false;
+  let retryDelay = 1000;
+
+  function connect() {
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    socket = new WebSocket(`${scheme}://${location.host}/ws`, 'v12.stomp');
+    socket.onopen = () => send('CONNECT', { 'accept-version': '1.2', host: location.host });
+    socket.onmessage = event => receive(event.data);
+    const openedAt = Date.now();
+    socket.onclose = () => {
+      if (stopped) return;
+      // Chỉ thử lại nhanh khi kết nối trước đã chạy ổn. Bị từ chối ngay thì chờ lâu dần.
+      if (Date.now() - openedAt > 10000) retryDelay = 1000;
+      retryTimer = setTimeout(connect, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 30000);
+    };
+  }
+
+  function send(command, headers) {
+    const lines = Object.entries(headers).map(([name, value]) => `${name}:${value}`);
+    socket.send([command, ...lines, '', '\0'].join('\n'));
+  }
+
+  function receive(frame) {
+    if (frame.startsWith('CONNECTED')) {
+      send('SUBSCRIBE', { id: '0', destination: topic, ...getHeaders() });
+      onConnected();
+    } else if (frame.startsWith('MESSAGE')) {
+      onUpdate(JSON.parse(frame.slice(frame.indexOf('\n\n') + 2).replace(/\0\n*$/, '')));
+    }
+  }
+
+  connect();
+  return function stop() {
+    stopped = true;
+    clearTimeout(retryTimer);
+    socket.close();
+  };
+}

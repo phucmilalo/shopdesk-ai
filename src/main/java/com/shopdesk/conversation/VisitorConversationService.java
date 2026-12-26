@@ -35,12 +35,11 @@ public class VisitorConversationService {
 
     @Transactional
     public StartedConversation start(String shopPublicKey) {
-        Shop shop = shops.findByPublicKey(shopPublicKey)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy shop"));
+        Shop shop = shops.getByPublicKey(shopPublicKey);
         String token = SecretToken.generate();
         Conversation conversation = conversations.save(new Conversation(shop.getId(), SecretToken.hash(token)));
         events.publishEvent(new StatusChanged(shop.getId(), conversation.getId(), conversation.getStatus()));
-        return new StartedConversation(conversation.getId(), token, shop.getName(), conversation.getStatus());
+        return new StartedConversation(conversation.getId(), token, conversation.getStatus());
     }
 
     @Transactional(readOnly = true)
