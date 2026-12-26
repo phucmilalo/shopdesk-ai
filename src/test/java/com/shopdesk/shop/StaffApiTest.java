@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,7 +39,10 @@ class StaffApiTest {
     void agentCannotManageStaff() throws Exception {
         Account agent = accounts.addAgent(accounts.registerOwner());
 
-        mvc.perform(get("/api/staff").header("Authorization", agent.bearer())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/staff").header("Authorization", agent.bearer()))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").isNotEmpty());
         mvc.perform(post("/api/staff").header("Authorization", agent.bearer())
                         .contentType(MediaType.APPLICATION_JSON).content(staffJson("")))
                 .andExpect(status().isForbidden());

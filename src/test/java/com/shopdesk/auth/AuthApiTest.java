@@ -1,5 +1,9 @@
 package com.shopdesk.auth;
 
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+
 import com.shopdesk.IntegrationTest;
 import com.shopdesk.TestAccounts;
 import com.shopdesk.TestAccounts.Account;
@@ -14,6 +18,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,6 +76,25 @@ class AuthApiTest {
     }
 
     @Test
+    void characterThatPostgresCannotStoreIsABadRequest() throws Exception {
+        register("Shop\\u0000", TestAccounts.uniqueEmail(), "mat-khau-1").andExpect(status().isBadRequest());
+    }
+
+    /** Cả hai thường qua được bước kiểm tra email, nên ràng buộc UNIQUE phải chặn và trả 409. */
+    @Test
+    void sameEmailRegisteredTwiceAtOnceCreatesOneAccount() throws Exception {
+        String email = TestAccounts.uniqueEmail();
+        Callable<Integer> attempt = () -> register("Shop", email, "mat-khau-1").andReturn().getResponse().getStatus();
+
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(attempt);
+            var second = pool.submit(attempt);
+
+            assertThat(List.of(first.get(), second.get())).containsExactlyInAnyOrder(201, 409);
+        }
+    }
+
+    @Test
     void wrongPasswordAndUnknownEmailGetTheSameAnswer() throws Exception {
         Account owner = accounts.registerOwner();
 
@@ -123,7 +147,8 @@ class AuthApiTest {
         String forged = parts[0] + "." + otherParts[1] + "." + parts[2];
 
         mvc.perform(get("/api/staff").header("Authorization", "Bearer " + forged))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     private ResultActions register(String shopName, String email, String password) throws Exception {
