@@ -13,7 +13,7 @@ export async function loadOrders() {
     $('order-rows').replaceChildren(...result.content.map(order => element('tr', {},
       element('td', { text: order.code }),
       element('td', { text: order.customerPhone }),
-      element('td', { text: STATUS_TEXT[order.status] }),
+      element('td', {}, element('span', { className: `status ${order.status}`, text: STATUS_TEXT[order.status] })),
       element('td', { text: formatTime(order.updatedAt) }))));
     $('order-page').textContent = totalElements
       ? `Trang ${page + 1}/${totalPages}, tổng ${totalElements} đơn` : 'Không có đơn hàng nào.';

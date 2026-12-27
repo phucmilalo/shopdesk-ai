@@ -3,6 +3,11 @@ import { accessToken, api, currentUser } from './session.js';
 import { $, element, formatTime, run, showError, showMessage, submitOnEnter } from './ui.js';
 
 const PAGE_SIZE = 50;
+const EMPTY_TEXT = {
+  WAITING: 'Không có khách nào đang chờ. Bấm "Chép link chat" rồi gửi link cho khách để họ nhắn tới.',
+  ASSIGNED: 'Chưa có hội thoại nào đang hỗ trợ. Nhận một khách từ hàng chờ để bắt đầu.',
+  CLOSED: 'Chưa có hội thoại nào kết thúc.',
+};
 const unread = new Set();
 let filter = 'WAITING';
 let openId = null;
@@ -36,7 +41,7 @@ async function loadList() {
     const total = list.page.totalElements;
     $('waiting-count').textContent = waiting.page.totalElements || '';
     $('conversation-list').replaceChildren(...list.content.map(toRow));
-    $('conversation-note').textContent = total === 0 ? 'Không có hội thoại nào.'
+    $('conversation-note').textContent = total === 0 ? EMPTY_TEXT[status]
       : total > PAGE_SIZE ? `Đang hiện ${PAGE_SIZE} trên tổng số ${total} hội thoại.` : '';
   } catch (error) {
     showError(error.message);
@@ -44,13 +49,14 @@ async function loadList() {
 }
 
 function toRow({ id, status, assignedTo, updatedAt }) {
-  const mine = assignedTo === currentUser().userId;
-  const button = element('button', {},
-    element('strong', { text: `Khách #${id}` }),
-    element('time', { text: formatTime(updatedAt) }),
-    element('span', { text: unread.has(id) ? 'Có tin mới' : status === 'ASSIGNED' && mine ? 'Bạn phụ trách' : '' }));
+  const owner = assignedTo === currentUser().userId ? 'Bạn phụ trách' : 'Đồng nghiệp phụ trách';
+  const note = { WAITING: 'Đang chờ nhân viên', ASSIGNED: owner, CLOSED: 'Đã kết thúc' }[status];
+  const button = element('button', { className: `ticket ${status}` },
+    element('strong', { text: `#${id}` }),
+    element('span', {},
+      element('span', unread.has(id) ? { className: 'unread', text: 'Có tin mới' } : { text: note }),
+      element('time', { text: formatTime(updatedAt) })));
   button.type = 'button';
-  button.className = unread.has(id) ? 'unread' : '';
   button.setAttribute('aria-current', id === openId);
   button.addEventListener('click', () => openThread(id));
   return element('li', {}, button);
@@ -72,12 +78,12 @@ async function loadThread() {
     const { status, assignedToMe, messages } = await api(`/api/conversations/${id}/messages`);
     if (id !== openId) return; // đã mở hội thoại khác trong lúc chờ
     unread.delete(id);
-    messages.forEach(show);
     $('claim').hidden = status !== 'WAITING' && status !== 'BOT';
     $('close').hidden = status !== 'ASSIGNED';
     $('composer').hidden = !assignedToMe || status !== 'ASSIGNED';
     $('thread-note').textContent = status === 'CLOSED' ? 'Hội thoại đã kết thúc.'
       : status === 'ASSIGNED' && !assignedToMe ? 'Đồng nghiệp đang phụ trách hội thoại này.' : '';
+    messages.forEach(show); // sau khi hiện ô nhập, vì ô nhập làm khung tin thấp đi và che tin cuối
     loadList();
   } catch (error) {
     showError(error.message);

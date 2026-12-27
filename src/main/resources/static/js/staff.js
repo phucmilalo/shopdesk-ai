@@ -7,7 +7,8 @@ export async function loadStaff() {
     $('staff-list').replaceChildren(...staff.map(({ fullName, email, role }) => element('li', {},
       element('div', {},
         element('strong', { text: fullName }),
-        element('small', { text: `${email} · ${role === 'OWNER' ? 'Chủ shop' : 'Nhân viên'}` })))));
+        element('small', { text: email })),
+      element('span', { className: 'status', text: role === 'OWNER' ? 'Chủ shop' : 'Nhân viên' }))));
   } catch (error) {
     showError(error.message);
   }

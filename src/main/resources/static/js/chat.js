@@ -24,6 +24,7 @@ const show = message => showMessage($('messages'), message, message.sender === '
 
 function showStatus(status) {
   $('status').textContent = STATUS_TEXT[status] ?? '';
+  $('status').className = `status ${status ?? ''}`;
   $('handoff').hidden = status !== 'BOT';
   $('close').hidden = !status || status === 'CLOSED';
   $('composer').hidden = status === 'CLOSED';
