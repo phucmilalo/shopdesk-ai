@@ -11,7 +11,7 @@ export async function loadDocuments() {
   try {
     const documents = await api('/api/documents');
     $('document-list').replaceChildren(...documents.map(toRow));
-    $('document-note').textContent = documents.length ? '' : 'Chưa có tài liệu nào.';
+    $('document-note').textContent = documents.length ? '' : 'Chưa có tài liệu nào. Thêm tài liệu đầu tiên, ví dụ chính sách đổi trả.';
   } catch (error) {
     showError(error.message);
   }
@@ -21,7 +21,7 @@ function toRow({ id, title, status, updatedAt }) {
   const edit = element('button', { text: 'Sửa' });
   edit.setAttribute('aria-label', `Sửa ${title}`);
   edit.addEventListener('click', () => run(edit, () => startEditing(id)));
-  const remove = element('button', { text: 'Xóa' });
+  const remove = element('button', { className: 'danger', text: 'Xóa' });
   remove.setAttribute('aria-label', `Xóa ${title}`);
   remove.addEventListener('click', () => {
     if (!confirm(`Xóa tài liệu "${title}"?`)) return;
@@ -34,7 +34,8 @@ function toRow({ id, title, status, updatedAt }) {
   return element('li', {},
     element('div', {},
       element('strong', { text: title }),
-      element('small', { text: `${STATUS_TEXT[status]} · ${formatTime(updatedAt)}` })),
+      element('small', { text: `Cập nhật ${formatTime(updatedAt)}` })),
+    element('span', { className: `status ${status}`, text: STATUS_TEXT[status] }),
     edit, remove);
 }
 
