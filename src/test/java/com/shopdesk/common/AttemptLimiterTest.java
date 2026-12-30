@@ -1,4 +1,4 @@
-package com.shopdesk.auth;
+package com.shopdesk.common;
 
 import java.time.Duration;
 import java.time.Instant;
