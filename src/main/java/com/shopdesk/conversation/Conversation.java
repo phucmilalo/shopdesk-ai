@@ -35,6 +35,8 @@ class Conversation {
 
     private Long assignedTo;
 
+    private int failedOrderLookups;
+
     @Column(updatable = false)
     private Instant createdAt = Instant.now();
 

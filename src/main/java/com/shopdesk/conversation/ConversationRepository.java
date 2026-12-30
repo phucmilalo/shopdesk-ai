@@ -60,4 +60,19 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
             where c.id = :id and c.shopId = :shopId and c.status = ASSIGNED
             """)
     int closeIfAssigned(long id, long shopId, Instant now);
+
+    /** Trả về 0 nếu đã sai đủ số lần cho phép. */
+    @Modifying
+    @Query("""
+            update Conversation c set c.failedOrderLookups = c.failedOrderLookups + 1
+            where c.id = :id and c.shopId = :shopId and c.failedOrderLookups < :limit
+            """)
+    int addFailedOrderLookup(long id, long shopId, int limit);
+
+    @Modifying
+    @Query("""
+            update Conversation c set c.failedOrderLookups = c.failedOrderLookups - 1
+            where c.id = :id and c.shopId = :shopId
+            """)
+    int removeFailedOrderLookup(long id, long shopId);
 }
