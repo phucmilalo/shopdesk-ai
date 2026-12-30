@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.shopdesk.common.CurrentShop;
 import com.shopdesk.common.NotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +14,15 @@ public class DocumentService {
 
     private final DocumentRepository documents;
     private final CurrentShop currentShop;
+    private final DocumentIndexer indexer;
+    private final ApplicationEventPublisher events;
 
-    DocumentService(DocumentRepository documents, CurrentShop currentShop) {
+    DocumentService(DocumentRepository documents, CurrentShop currentShop, DocumentIndexer indexer,
+            ApplicationEventPublisher events) {
         this.documents = documents;
         this.currentShop = currentShop;
+        this.indexer = indexer;
+        this.events = events;
     }
 
     public List<DocumentSummary> list() {
@@ -29,8 +35,10 @@ public class DocumentService {
 
     @Transactional
     public DocumentResponse create(DocumentRequest request) {
-        Document document = new Document(currentShop.shopId(), request.title().strip(), request.content());
-        return DocumentResponse.from(documents.save(document));
+        Document document = documents.save(
+                new Document(currentShop.shopId(), request.title().strip(), request.content()));
+        events.publishEvent(new DocumentChanged(document.getId()));
+        return DocumentResponse.from(document);
     }
 
     @Transactional
@@ -38,7 +46,14 @@ public class DocumentService {
         Document document = find(id);
         // Không cần gọi save: Hibernate tự UPDATE entity đã đổi khi transaction kết thúc
         document.update(request.title().strip(), request.content());
+        events.publishEvent(new DocumentChanged(id));
         return DocumentResponse.from(document);
+    }
+
+    @Transactional
+    public void retry(long id) {
+        find(id).retry();
+        events.publishEvent(new DocumentChanged(id));
     }
 
     @Transactional
@@ -46,6 +61,7 @@ public class DocumentService {
         if (documents.deleteByIdAndShopId(id, currentShop.shopId()) == 0) {
             throw notFound();
         }
+        indexer.deleteChunks(id);
     }
 
     private Document find(long id) {

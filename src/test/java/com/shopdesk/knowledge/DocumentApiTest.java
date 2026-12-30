@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.shopdesk.IntegrationTest;
 import com.shopdesk.TestAccounts;
 import com.shopdesk.TestAccounts.Account;
+import com.shopdesk.TestDocuments;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -25,11 +26,14 @@ class DocumentApiTest {
     MockMvc mvc;
     @Autowired
     TestAccounts accounts;
+    @Autowired
+    TestDocuments documents;
 
     @Test
     void ownerCreatesReadsUpdatesAndDeletesADocument() throws Exception {
         Account owner = accounts.registerOwner();
         int id = create(owner, "Đổi trả", "Đổi trong 7 ngày");
+        documents.awaitStatus(owner, id, "READY");
 
         send(owner, get("/api/documents/{id}", id))
                 .andExpect(status().isOk())
@@ -37,7 +41,9 @@ class DocumentApiTest {
                 .andExpect(jsonPath("$.content").value("Đổi trong 7 ngày"))
                 .andExpect(jsonPath("$.status").value("READY"));
 
-        send(owner, put("/api/documents/{id}", id), "Đổi hàng", "Đổi trong 14 ngày").andExpect(status().isOk());
+        send(owner, put("/api/documents/{id}", id), "Đổi hàng", "Đổi trong 14 ngày")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PROCESSING"));
         send(owner, get("/api/documents/{id}", id))
                 .andExpect(jsonPath("$.title").value("Đổi hàng"))
                 .andExpect(jsonPath("$.content").value("Đổi trong 14 ngày"));
@@ -68,6 +74,7 @@ class DocumentApiTest {
         send(ownerA, get("/api/documents/{id}", id)).andExpect(status().isNotFound());
         send(ownerA, put("/api/documents/{id}", id), "Bị sửa", "Bị sửa").andExpect(status().isNotFound());
         send(ownerA, delete("/api/documents/{id}", id)).andExpect(status().isNotFound());
+        send(ownerA, post("/api/documents/{id}/retry", id)).andExpect(status().isNotFound());
 
         send(ownerB, get("/api/documents/{id}", id))
                 .andExpect(status().isOk())

@@ -20,6 +20,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/shopdesk
       DB_PASSWORD: ${DB_PASSWORD:?Hãy sao chép .env.example thành .env}
       SHOPDESK_JWT_SECRET: ${SHOPDESK_JWT_SECRET:?Hãy sao chép .env.example thành .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-chua-co-khoa}
     ports:
       - "8080:8080"
     depends_on:
