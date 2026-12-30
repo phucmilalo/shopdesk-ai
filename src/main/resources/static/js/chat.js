@@ -6,7 +6,7 @@ const shopKey = new URLSearchParams(location.search).get('shop') ?? '';
 const shopPath = `/api/public/shops/${encodeURIComponent(shopKey)}`;
 const storageKey = `chat:${shopKey}`;
 const STATUS_TEXT = {
-  BOT: 'Trợ lý tự động đang trả lời',
+  BOT: 'Trợ lý tự động',
   WAITING: 'Đang chờ nhân viên',
   ASSIGNED: 'Nhân viên đang hỗ trợ bạn',
   CLOSED: 'Cuộc trò chuyện đã kết thúc',

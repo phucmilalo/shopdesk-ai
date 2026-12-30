@@ -79,7 +79,7 @@ public class VisitorConversationService {
             throw closed();
         }
         // Đang chờ hoặc đã có nhân viên thì câu UPDATE không đổi gì
-        if (conversations.moveFromBotToQueue(id, Instant.now()) == 1) {
+        if (conversations.moveFromBotToQueue(id, conversation.getShopId(), Instant.now()) == 1) {
             events.publishEvent(new StatusChanged(conversation.getShopId(), id, ConversationStatus.WAITING));
         }
     }

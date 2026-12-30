@@ -45,4 +45,6 @@ footer {
   padding-bottom: max(.75rem, env(safe-area-inset-bottom));
 }
 
+.notice { margin: .4rem 0 0; color: var(--muted); font-size: .8125rem; text-align: center; }
+
 #restart { width: 100%; }

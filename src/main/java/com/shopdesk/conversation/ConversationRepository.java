@@ -21,6 +21,8 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
 
     boolean existsByIdAndShopId(Long id, Long shopId);
 
+    boolean existsByIdAndShopIdAndStatus(Long id, Long shopId, ConversationStatus status);
+
     Page<ConversationSummary> findByShopId(Long shopId, Pageable pageable);
 
     Page<ConversationSummary> findByShopIdAndStatus(Long shopId, ConversationStatus status, Pageable pageable);
@@ -30,9 +32,20 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
     @Query("update Conversation c set c.updatedAt = :now where c.id = :id and c.status <> CLOSED")
     int touchIfOpen(long id, Instant now);
 
+    /** Trả về 0 nếu bot không còn phụ trách, ví dụ nhân viên vừa nhận. */
     @Modifying
-    @Query("update Conversation c set c.status = WAITING, c.updatedAt = :now where c.id = :id and c.status = BOT")
-    int moveFromBotToQueue(long id, Instant now);
+    @Query("""
+            update Conversation c set c.updatedAt = :now
+            where c.id = :id and c.shopId = :shopId and c.status = BOT
+            """)
+    int touchIfWithBot(long id, long shopId, Instant now);
+
+    @Modifying
+    @Query("""
+            update Conversation c set c.status = WAITING, c.updatedAt = :now
+            where c.id = :id and c.shopId = :shopId and c.status = BOT
+            """)
+    int moveFromBotToQueue(long id, long shopId, Instant now);
 
     @Modifying
     @Query("update Conversation c set c.status = CLOSED, c.updatedAt = :now where c.id = :id and c.status <> CLOSED")

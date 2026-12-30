@@ -10,6 +10,8 @@ interface MessageRepository extends JpaRepository<Message, Long> {
 
     List<Message> findByConversationIdOrderById(Long conversationId);
 
+    List<Message> findTop10ByConversationIdOrderByIdDesc(Long conversationId);
+
     long countByConversationIdAndSenderTypeAndCreatedAtAfter(Long conversationId, SenderType senderType, Instant after);
 
     @Query("""

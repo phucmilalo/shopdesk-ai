@@ -1,6 +1,7 @@
 package com.shopdesk;
 
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.IntStream;
 
 import org.springframework.ai.document.Document;
@@ -17,12 +18,15 @@ public class TestEmbeddings implements EmbeddingModel {
     /** Đặt true để giả lập Gemini lỗi. */
     public volatile boolean failing;
 
+    public final List<String> sent = new CopyOnWriteArrayList<>();
+
     @Override
     public EmbeddingResponse call(EmbeddingRequest request) {
         if (failing) {
             throw new IllegalStateException("Gemini lỗi (giả lập)");
         }
         List<String> texts = request.getInstructions();
+        sent.addAll(texts);
         return new EmbeddingResponse(IntStream.range(0, texts.size())
                 .mapToObj(i -> new Embedding(vector(texts.get(i)), i))
                 .toList());

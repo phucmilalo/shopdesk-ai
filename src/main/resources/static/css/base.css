@@ -108,7 +108,8 @@ body {
 }
 @keyframes pop { from { opacity: 0; transform: scale(.9); } }
 
-.message time { display: block; margin-top: .15rem; font-size: .8125rem; opacity: .85; }
+.message :is(time, small) { display: block; margin-top: .15rem; font-size: .8125rem; opacity: .85; }
+.message small { margin-top: .35rem; font-weight: 600; }
 
 input, textarea, select {
   min-height: 2.75rem;
