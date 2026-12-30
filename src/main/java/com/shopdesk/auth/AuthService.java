@@ -1,5 +1,7 @@
 package com.shopdesk.auth;
 
+import java.util.Optional;
+
 import com.shopdesk.shop.Role;
 import com.shopdesk.shop.Shop;
 import com.shopdesk.shop.ShopService;
@@ -49,6 +51,11 @@ class AuthService {
             throw new BadCredentialsException("Email hoặc mật khẩu không đúng");
         }
         return issueTokens(user);
+    }
+
+    /** Rỗng nếu tài khoản Google này chưa được nối với chủ shop nào. */
+    public Optional<Tokens> loginWithGoogle(String googleSub) {
+        return users.findOwnerByGoogleSub(googleSub).map(this::issueTokens);
     }
 
     /** Đọc lại người dùng từ database, nên token mới luôn mang vai trò hiện tại. */

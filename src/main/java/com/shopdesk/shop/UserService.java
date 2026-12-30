@@ -40,6 +40,20 @@ public class UserService {
         return users.findById(id);
     }
 
+    public Optional<User> findOwnerByGoogleSub(String googleSub) {
+        return users.findByGoogleSubAndRole(googleSub, Role.OWNER);
+    }
+
+    /** Thay tài khoản Google đã nối trước đó, nếu có. Trả về false nếu người này không còn là chủ shop. */
+    @Transactional
+    public boolean linkGoogle(long userId, String googleSub) {
+        // Hai người cùng nối một lúc thì cả hai qua được bước này, ràng buộc UNIQUE chặn người thứ hai
+        if (users.existsByGoogleSubAndIdNot(googleSub, userId)) {
+            throw new ConflictException("Tài khoản Google này đã nối với người khác");
+        }
+        return users.linkGoogle(userId, googleSub) == 1;
+    }
+
     List<User> findByShop(long shopId) {
         return users.findByShopIdOrderById(shopId);
     }

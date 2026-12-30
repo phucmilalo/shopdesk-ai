@@ -37,6 +37,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/auth/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/google").permitAll()
                         // Khách không có tài khoản; từng API tự kiểm tra mã khách
                         .requestMatchers("/api/public/**").permitAll()
                         // Quyền nghe từng kênh được kiểm tra trong module realtime

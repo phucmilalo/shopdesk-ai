@@ -19,6 +19,13 @@ export async function run(button, action) {
   }
 }
 
+/** Kết quả mà máy chủ ghi vào URL sau khi từ Google quay về. Đọc xong thì xóa, để tải lại trang không báo lần nữa. */
+export function takeGoogleResult() {
+  const result = new URLSearchParams(location.search).get('google');
+  if (result) history.replaceState(null, '', location.pathname + location.hash);
+  return result;
+}
+
 /** Tạo phần tử với chữ thuần. Không dùng innerHTML ở đâu cả, để dữ liệu chứa mã HTML không chạy được. */
 export function element(tag, { className = '', text = '' } = {}, ...children) {
   const node = document.createElement(tag);

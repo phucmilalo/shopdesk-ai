@@ -10,9 +10,12 @@ let session = JSON.parse(sessionStorage.getItem('session'));
 let refreshing = null;
 
 function goToLogin() {
-  sessionStorage.removeItem('session');
+  forgetSession();
   location.replace('login.html');
 }
+
+/** Bỏ access token của tab này, để trang chính lấy token mới theo cookie mà lần đăng nhập Google đặt. */
+export const forgetSession = () => sessionStorage.removeItem('session');
 
 export function startSession({ accessToken }) {
   const claims = JSON.parse(atob(accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));

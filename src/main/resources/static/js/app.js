@@ -4,7 +4,12 @@ import { loadOrders } from './orders.js';
 import { api, currentUser, logout } from './session.js';
 import { loadStaff } from './staff.js';
 import { loadStats } from './stats.js';
-import { $, run, showError } from './ui.js';
+import { $, run, showError, takeGoogleResult } from './ui.js';
+
+const GOOGLE_ERRORS = {
+  taken: 'Tài khoản Google này đã nối với một chủ shop khác. Hãy chọn tài khoản Google khác.',
+  failed: 'Chưa nối được tài khoản Google. Hãy bấm nối lại.',
+};
 
 /** Hàm chạy mỗi khi mở tab. Hội thoại tự cập nhật qua WebSocket nên không cần tải lại. */
 const TABS = {
@@ -49,6 +54,7 @@ try {
   $('tabs').hidden = !currentUser().isOwner;
   addEventListener('hashchange', showTab);
   showTab();
+  showError(GOOGLE_ERRORS[takeGoogleResult()]);
   startConversations();
 } catch (error) {
   showError(error.message);
