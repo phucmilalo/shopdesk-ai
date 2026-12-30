@@ -9,7 +9,7 @@ body {
 }
 
 header, footer {
-  background: #fff;
+  background: var(--card);
   padding: .75rem max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left));
 }
 
@@ -32,16 +32,13 @@ main {
   flex-direction: column;
   gap: .5rem;
 }
-/* Link hỏng thì ô nhập bị ẩn, lúc đó không mời khách nhắn */
-body:has(#composer:not([hidden])) main:empty::before {
-  content: "Bạn cần hỏi gì? Nhắn cho shop ở ô bên dưới.";
-  margin: auto;
-  max-width: 16rem;
-  font-size: 1.4rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-}
+/* Trước tin đầu tiên. Link hỏng thì ô nhập bị ẩn, lúc đó không mời khách nhắn */
+main:empty { flex: 0; padding: 0; }
+.empty { flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 1.5rem; padding: 1rem; }
+.empty p { max-width: 20rem; margin: 0; font-size: 1.4rem; font-weight: 600; line-height: 1.3; text-align: center; }
+.empty svg { width: min(20rem, 100%); }
+main:not(:empty) + .empty { display: none; }
+body:has(#composer[hidden]) .empty > * { display: none; }
 
 footer {
   border-top: 1px solid var(--line);

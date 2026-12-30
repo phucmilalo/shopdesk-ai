@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Chat với shop</title>
   <link rel="icon" href="data:,">
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/chat.css">
 </head>
@@ -19,6 +20,10 @@
   </header>
 
   <main id="messages" role="log" aria-label="Tin nhắn" tabindex="0"></main>
+  <div class="empty">
+    <svg class="scene" viewBox="0 20 600 220" aria-hidden="true"><use href="css/shop.svg#shop"/></svg>
+    <p>Bạn cần hỏi gì? Nhắn cho shop ở ô bên dưới.</p>
+  </div>
 
   <footer>
     <p id="error" role="alert" hidden></p>

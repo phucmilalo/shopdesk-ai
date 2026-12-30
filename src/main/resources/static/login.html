@@ -5,39 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Đăng nhập – ShopDesk AI</title>
   <link rel="icon" href="data:,">
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="login">
+  <div class="sky" aria-hidden="true"><div class="stars"></div></div>
   <section class="intro">
     <p>Khách nhắn tới, cả shop cùng trả lời ở một nơi.</p>
-    <div aria-hidden="true">
+    <div class="printer" aria-hidden="true"><div>
       <div class="ticket WAITING"><strong>#128</strong><span>Áo này còn size M không shop?</span></div>
       <div class="ticket WAITING"><strong>#127</strong><span>Đơn của mình tới đâu rồi ạ?</span></div>
       <div class="ticket ASSIGNED"><strong>#126</strong><span>Mình muốn đổi sang màu đen</span></div>
-    </div>
+    </div></div>
   </section>
   <main>
-    <h1>ShopDesk AI</h1>
-    <p id="error" role="alert" hidden></p>
+    <div class="feed"><div class="copies">
+      <div class="slip">
+        <h1>ShopDesk AI</h1>
+        <p id="error" role="alert" hidden></p>
 
-    <form id="login" class="stack">
-      <label>Email <input name="email" type="email" autocomplete="username" required></label>
-      <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="primary">Đăng nhập</button>
-      <button type="button" class="quiet" data-show="register">Tạo shop mới</button>
-    </form>
+        <form id="login" class="stack">
+          <h2>Đăng nhập</h2>
+          <label>Email <input name="email" type="email" autocomplete="username" required></label>
+          <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary">Đăng nhập</button>
+          <button type="button" class="quiet" data-show="register">Tạo shop mới</button>
+        </form>
 
-    <form id="register" class="stack" hidden>
-      <label>Tên shop <input name="shopName" maxlength="100" required></label>
-      <label>Tên của bạn <input name="fullName" maxlength="100" autocomplete="name" required></label>
-      <label>Email <input name="email" type="email" maxlength="254" autocomplete="username" required></label>
-      <label>Mật khẩu, ít nhất 8 ký tự
-        <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
-      <button class="primary">Tạo shop</button>
-      <button type="button" class="quiet" data-show="login">Tôi đã có tài khoản</button>
-    </form>
+        <form id="register" class="stack" hidden>
+          <h2>Tạo shop mới</h2>
+          <label>Tên shop <input name="shopName" maxlength="100" required></label>
+          <label>Tên của bạn <input name="fullName" maxlength="100" autocomplete="name" required></label>
+          <label>Email <input name="email" type="email" maxlength="254" autocomplete="username" required></label>
+          <label>Mật khẩu, ít nhất 8 ký tự
+            <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <button class="primary">Tạo shop</button>
+          <button type="button" class="quiet" data-show="login">Tôi đã có tài khoản</button>
+        </form>
+      </div>
+    </div></div>
   </main>
+  <svg class="scene" viewBox="0 20 600 220" aria-hidden="true"><use href="css/shop.svg#shop"/></svg>
+  <button id="theme" type="button" role="switch" aria-checked="false" aria-label="Chế độ tối" title="Chế độ sáng / tối"></button>
   <script type="module" src="js/login.js"></script>
 </body>
 </html>
