@@ -30,6 +30,20 @@ Kiểm tra: mở http://localhost:8080/actuator/health, thấy `"status":"UP"` l
 
 Mở http://localhost:8080 để tạo shop và đăng nhập. Bấm **Chép link chat** rồi mở link đó ở trình duyệt khác để nhắn tin như một khách hàng.
 
+## Chạy trên server
+
+Dùng `Dockerfile` có sẵn, đặt sau một proxy nhận HTTPS (Railway, Caddy...) và truyền cấu hình bằng biến môi trường. Ngoài các biến trong `.env.example` cần thêm:
+
+```bash
+DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require
+DB_USERNAME=<user>
+# Để ứng dụng thấy IP thật của khách và WebSocket nhận trang https
+SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=web-server
+SERVER_TOMCAT_REMOTEIP_REMOTEIPHEADER=X-Real-IP
+```
+
+Chỉ đặt hai biến cuối khi proxy luôn ghi đè `X-Real-IP`, `X-Forwarded-Proto` và `X-Forwarded-Host`. Thiếu proxy như vậy thì ai cũng giả được IP để vượt giới hạn đăng nhập.
+
 ## Test
 
 ```bash
