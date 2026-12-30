@@ -13,6 +13,7 @@ const unread = new Set();
 let filter = 'WAITING';
 let openId = null;
 let shownFilter = null;
+let loadFailed = false;
 /** Lúc từng phiếu xuất hiện trong danh sách đang xem, 0 là có sẵn từ đầu. */
 const arrivedAt = new Map();
 
@@ -52,8 +53,11 @@ async function loadList() {
     $('conversation-list').replaceChildren(...list.content.map(toRow));
     $('conversation-note').textContent = total === 0 ? EMPTY_TEXT[status]
       : total > PAGE_SIZE ? `Đang hiện ${PAGE_SIZE} trên tổng số ${total} hội thoại.` : '';
+    if (loadFailed) showError(null); // chỉ xóa lỗi do chính hàm này báo, không xóa lỗi gửi tin
+    loadFailed = false;
   } catch (error) {
     showError(error.message);
+    loadFailed = true;
   }
 }
 

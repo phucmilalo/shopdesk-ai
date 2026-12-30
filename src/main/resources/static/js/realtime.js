@@ -26,6 +26,16 @@ export function listen(topic, { getHeaders, onConnected, onUpdate }) {
     };
   }
 
+  /** Mạng điện thoại có thể rớt mà trình duyệt không biết, nên mở lại tab thì bỏ kết nối cũ, nối lại từ đầu. */
+  function reconnect() {
+    if (document.hidden) return;
+    clearTimeout(retryTimer);
+    // Kết nối chết có thể rất lâu mới báo đóng, nên gỡ hết sự kiện thay vì chờ nó
+    socket.onopen = socket.onmessage = socket.onclose = null;
+    socket.close();
+    connect();
+  }
+
   function send(command, headers) {
     const lines = Object.entries(headers).map(([name, value]) => `${name}:${value}`);
     socket.send([command, ...lines, '', '\0'].join('\n'));
@@ -33,7 +43,9 @@ export function listen(topic, { getHeaders, onConnected, onUpdate }) {
 
   async function receive(frame) {
     if (frame.startsWith('CONNECTED')) {
+      const connected = socket;
       const headers = await Promise.resolve(getHeaders()).catch(() => null);
+      if (socket !== connected) return; // đã nối lại trong lúc chờ token
       if (!headers) return socket.close(); // không lấy được token thì đóng để thử lại sau
       send('SUBSCRIBE', { id: '0', destination: topic, ...headers });
       onConnected();
@@ -45,8 +57,10 @@ export function listen(topic, { getHeaders, onConnected, onUpdate }) {
   }
 
   connect();
+  document.addEventListener('visibilitychange', reconnect);
   return function stop() {
     stopped = true;
+    document.removeEventListener('visibilitychange', reconnect);
     clearTimeout(retryTimer);
     socket.close();
   };
