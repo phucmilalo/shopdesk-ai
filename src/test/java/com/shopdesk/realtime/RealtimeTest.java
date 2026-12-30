@@ -53,7 +53,7 @@ class RealtimeTest {
 
     @Test
     void visitorAndStaffReceiveMessagesAndStatusChanges() throws Exception {
-        Account owner = accounts.registerOwner();
+        Account owner = accounts.registerOwnerWithoutBot();
         Visitor visitor = visitors.start(owner);
         BlockingQueue<String> visitorInbox = listen(conversationTopic(visitor), "X-Visitor-Token", visitor.token());
         BlockingQueue<String> staffInbox = listen(shopTopic(owner), "Authorization", owner.bearer());

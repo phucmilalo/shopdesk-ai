@@ -37,6 +37,8 @@ export function listen(topic, { getHeaders, onConnected, onUpdate }) {
       if (!headers) return socket.close(); // không lấy được token thì đóng để thử lại sau
       send('SUBSCRIBE', { id: '0', destination: topic, ...headers });
       onConnected();
+      // Máy chủ không báo lúc nào đăng ký kênh xong. Thay đổi đúng lúc đó có thể bị lỡ, nên tải lại thêm một lần.
+      setTimeout(() => { if (!stopped) onConnected(); }, 1000);
     } else if (frame.startsWith('MESSAGE')) {
       onUpdate(JSON.parse(frame.slice(frame.indexOf('\n\n') + 2).replace(/\0\n*$/, '')));
     }

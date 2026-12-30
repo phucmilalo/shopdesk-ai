@@ -41,7 +41,7 @@ class OrderLookupTest {
 
     @BeforeEach
     void shopWithOneOrder() throws Exception {
-        owner = accounts.registerOwner();
+        owner = accounts.registerOwnerWithoutBot();
         shopId = shopIdOf(owner);
         insertOrder(shopId, "DH001", "SHIPPING");
         visitor = visitors.start(owner);

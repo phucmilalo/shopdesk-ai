@@ -28,8 +28,9 @@
     <section class="queue" aria-label="Danh sách hội thoại">
       <div id="filters" class="filters">
         <button type="button" data-status="WAITING" aria-pressed="true">Hàng chờ <span id="waiting-count"></span></button>
+        <button type="button" data-status="BOT" aria-pressed="false">Trợ lý</button>
         <button type="button" data-status="ASSIGNED" aria-pressed="false">Đang hỗ trợ</button>
-        <button type="button" data-status="CLOSED" aria-pressed="false">Đã kết thúc</button>
+        <button type="button" data-status="CLOSED" aria-pressed="false">Đã xong</button>
       </div>
       <ul id="conversation-list"></ul>
       <p id="conversation-note" class="note"></p>
@@ -59,6 +60,11 @@
   <main id="documents" class="page" hidden>
     <h2>Tài liệu của shop</h2>
     <p>Trợ lý tự động chỉ trả lời khách dựa trên các tài liệu này, ví dụ chính sách đổi trả, bảng size, phí giao hàng.</p>
+    <label class="bot-switch">
+      <input id="bot-enabled" type="checkbox" role="switch" aria-describedby="bot-note">
+      Trợ lý tự động trả lời khách
+    </label>
+    <p id="bot-note">Trợ lý trả lời tối đa 200 tin mỗi ngày. Hết lượt hoặc khi tắt, khách được chuyển cho nhân viên.</p>
     <div class="split">
       <div>
         <ul id="document-list" class="rows"></ul>

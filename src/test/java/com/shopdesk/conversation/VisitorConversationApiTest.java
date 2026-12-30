@@ -29,7 +29,7 @@ class VisitorConversationApiTest {
 
     @Test
     void visitorSendsAndReadsMessagesWithoutAnAccount() throws Exception {
-        Visitor visitor = visitors.start(accounts.registerOwner());
+        Visitor visitor = visitors.start(accounts.registerOwnerWithoutBot());
 
         visitors.send(visitor, "Còn hàng không?")
                 .andExpect(status().isCreated())
@@ -44,8 +44,8 @@ class VisitorConversationApiTest {
 
     @Test
     void wrongTokenGivesNoAccess() throws Exception {
-        Visitor visitor = visitors.start(accounts.registerOwner());
-        Visitor other = visitors.start(accounts.registerOwner());
+        Visitor visitor = visitors.start(accounts.registerOwnerWithoutBot());
+        Visitor other = visitors.start(accounts.registerOwnerWithoutBot());
         Visitor intruder = new Visitor(visitor.conversationId(), other.token());
 
         visitors.read(intruder).andExpect(status().isNotFound());
@@ -65,7 +65,7 @@ class VisitorConversationApiTest {
 
     @Test
     void messageOver1000CharactersIsRejected() throws Exception {
-        Visitor visitor = visitors.start(accounts.registerOwner());
+        Visitor visitor = visitors.start(accounts.registerOwnerWithoutBot());
 
         visitors.send(visitor, "a".repeat(1000)).andExpect(status().isCreated());
         visitors.send(visitor, "a".repeat(1001)).andExpect(status().isBadRequest());
@@ -73,7 +73,7 @@ class VisitorConversationApiTest {
 
     @Test
     void visitorCannotSendMoreThan20MessagesPerMinute() throws Exception {
-        Visitor visitor = visitors.start(accounts.registerOwner());
+        Visitor visitor = visitors.start(accounts.registerOwnerWithoutBot());
         for (int i = 0; i < 20; i++) {
             visitors.send(visitor, "Tin " + i).andExpect(status().isCreated());
         }
@@ -87,7 +87,7 @@ class VisitorConversationApiTest {
 
     @Test
     void oneAddressCannotOpenMoreThan20ConversationsPerHour() throws Exception {
-        Account owner = accounts.registerOwner();
+        Account owner = accounts.registerOwnerWithoutBot();
         Visitor first = visitors.start(owner, "10.0.1.1");
         for (int i = 1; i < 20; i++) {
             visitors.start(owner, "10.0.1.1");
@@ -101,7 +101,7 @@ class VisitorConversationApiTest {
 
     @Test
     void closedConversationAcceptsNoMoreMessages() throws Exception {
-        Visitor visitor = visitors.start(accounts.registerOwner());
+        Visitor visitor = visitors.start(accounts.registerOwnerWithoutBot());
 
         visitors.act(visitor, "close").andExpect(status().isNoContent());
 
@@ -113,7 +113,7 @@ class VisitorConversationApiTest {
     @Test
     void askingForAnAgentMovesTheConversationFromBotToTheQueue() throws Exception {
         Visitor visitor = visitors.start(accounts.registerOwner());
-        jdbc.update("UPDATE conversations SET status = 'BOT' WHERE id = ?", visitor.conversationId());
+        visitors.read(visitor).andExpect(jsonPath("$.status").value("BOT"));
 
         visitors.act(visitor, "handoff").andExpect(status().isNoContent());
 

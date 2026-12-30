@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -56,7 +57,6 @@ class AssistantFlowTest {
         owner = accounts.registerOwner();
         documents.createReady(owner, "Đổi trả", "Đổi trong bảy ngày {còn tem}");
         visitor = visitors.start(owner);
-        jdbc.update("UPDATE conversations SET status = 'BOT' WHERE id = ?", visitor.conversationId());
     }
 
     @Test
@@ -115,6 +115,52 @@ class AssistantFlowTest {
         visitors.send(visitor, "Đổi hàng được không?");
 
         awaitHistory("$.status", "WAITING");
+        staffServeTheCustomer();
+    }
+
+    @Test
+    void switchingTheBotOffLeavesEveryCustomerToTheStaff() throws Exception {
+        gemini.script = prompt -> json("ANSWER", "Bot vẫn trả lời", "[1]");
+        accounts.switchBot(owner, false).andExpect(status().isNoContent());
+
+        visitors.send(visitor, "Đổi hàng được không?"); // hội thoại mở từ lúc bot còn bật
+
+        awaitHistory("$.status", "WAITING");
+        staffServeTheCustomer();
+
+        visitor = visitors.start(owner);
+        awaitHistory("$.status", "WAITING");
+        visitors.send(visitor, "Còn size L không?");
+        staffServeTheCustomer();
+        assertThat(gemini.sent).isEmpty();
+        assertThat(embeddings.sent).noneMatch(text -> text.contains("Đổi hàng") || text.contains("size L"));
+    }
+
+    @Test
+    void customerGoesToTheStaffWhenTheShopHasNoAiReplyLeftToday() throws Exception {
+        gemini.script = prompt -> json("ANSWER", "Bạn được đổi trong bảy ngày", "[1]");
+        visitors.send(visitor, "Đổi hàng được không?");
+        awaitHistory("$.messages[1].sender", "BOT");
+        assertThat(jdbc.update("""
+                UPDATE ai_replies SET used = 200
+                WHERE used = 1 AND shop_id = (SELECT shop_id FROM users WHERE email = ?)
+                """, owner.email())).as("câu trả lời trên tính đúng một lượt").isEqualTo(1);
+        gemini.sent.clear();
+
+        visitors.send(visitor, "Còn trả hàng thì sao?");
+
+        awaitHistory("$.status", "WAITING");
+        assertThat(gemini.sent).isEmpty();
+        staffServeTheCustomer();
+    }
+
+    private void staffServeTheCustomer() throws Exception {
+        claim();
+        mvc.perform(post("/api/conversations/{id}/messages", visitor.conversationId())
+                .header("Authorization", owner.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\": \"Nhân viên đây ạ\"}")).andExpect(status().isCreated());
+        assertThat(history()).contains("Nhân viên đây ạ").doesNotContain("Bot vẫn trả lời");
     }
 
     private void claim() {

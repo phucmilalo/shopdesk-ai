@@ -29,9 +29,8 @@ class Conversation {
     @Column(length = 64, updatable = false)
     private String visitorTokenHash;
 
-    // shortcut: chưa có bot nên hội thoại vào thẳng hàng chờ, đổi thành BOT khi bot trả lời được
     @Enumerated(EnumType.STRING)
-    private ConversationStatus status = ConversationStatus.WAITING;
+    private ConversationStatus status;
 
     private Long assignedTo;
 
@@ -46,9 +45,10 @@ class Conversation {
         // JPA cần constructor rỗng
     }
 
-    Conversation(Long shopId, String visitorTokenHash) {
+    Conversation(Long shopId, String visitorTokenHash, ConversationStatus status) {
         this.shopId = shopId;
         this.visitorTokenHash = visitorTokenHash;
+        this.status = status;
     }
 
     Long getId() {

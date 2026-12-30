@@ -76,7 +76,8 @@ class Assistant {
             return;
         }
         try {
-            if (!needsAgent(history.getLast().content()) && reply(shopId, conversationId, history)) {
+            if (!needsAgent(history.getLast().content()) && conversations.tryUseAiReply(shopId)
+                    && reply(shopId, conversationId, history)) {
                 return;
             }
         } catch (RuntimeException e) {

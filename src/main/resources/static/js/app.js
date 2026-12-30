@@ -34,6 +34,15 @@ try {
     $('copy-link').textContent = 'Đã chép';
     setTimeout(() => { $('copy-link').textContent = 'Chép link chat'; }, 2000);
   }));
+  $('bot-enabled').checked = shop.botEnabled;
+  $('bot-enabled').addEventListener('change', ({ target }) => run(target, async () => {
+    try {
+      await api('/api/shop/bot', { method: 'PUT', body: { enabled: target.checked } });
+    } catch (error) {
+      target.checked = !target.checked; // chưa lưu được thì công tắc phải trở về như cũ
+      throw error;
+    }
+  }));
   $('logout').addEventListener('click', () => run($('logout'), logout));
   $('tabs').hidden = !currentUser().isOwner;
   addEventListener('hashchange', showTab);

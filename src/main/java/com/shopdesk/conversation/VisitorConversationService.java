@@ -37,9 +37,11 @@ public class VisitorConversationService {
     public StartedConversation start(String shopPublicKey) {
         Shop shop = shops.getByPublicKey(shopPublicKey);
         String token = SecretToken.generate();
-        Conversation conversation = conversations.save(new Conversation(shop.getId(), SecretToken.hash(token)));
-        events.publishEvent(new StatusChanged(shop.getId(), conversation.getId(), conversation.getStatus()));
-        return new StartedConversation(conversation.getId(), token, conversation.getStatus());
+        ConversationStatus status = shop.isBotEnabled() ? ConversationStatus.BOT : ConversationStatus.WAITING;
+        Conversation conversation = conversations.save(
+                new Conversation(shop.getId(), SecretToken.hash(token), status));
+        events.publishEvent(new StatusChanged(shop.getId(), conversation.getId(), status));
+        return new StartedConversation(conversation.getId(), token, status);
     }
 
     @Transactional(readOnly = true)
