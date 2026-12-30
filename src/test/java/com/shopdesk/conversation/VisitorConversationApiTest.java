@@ -2,6 +2,7 @@ package com.shopdesk.conversation;
 
 import com.shopdesk.IntegrationTest;
 import com.shopdesk.TestAccounts;
+import com.shopdesk.TestAccounts.Account;
 import com.shopdesk.TestVisitors;
 import com.shopdesk.TestVisitors.Visitor;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,20 @@ class VisitorConversationApiTest {
         jdbc.update("UPDATE messages SET created_at = created_at - interval '1 minute' WHERE conversation_id = ?",
                 visitor.conversationId());
         visitors.send(visitor, "Một phút sau").andExpect(status().isCreated());
+    }
+
+    @Test
+    void oneAddressCannotOpenMoreThan20ConversationsPerHour() throws Exception {
+        Account owner = accounts.registerOwner();
+        Visitor first = visitors.start(owner, "10.0.1.1");
+        for (int i = 1; i < 20; i++) {
+            visitors.start(owner, "10.0.1.1");
+        }
+
+        visitors.open(owner, "10.0.1.1").andExpect(status().isTooManyRequests());
+
+        visitors.open(owner, "10.0.1.2").andExpect(status().isCreated());
+        visitors.send(first, "Vẫn nhắn tiếp được").andExpect(status().isCreated());
     }
 
     @Test

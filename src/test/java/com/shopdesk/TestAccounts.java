@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.TestComponent;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,9 +36,19 @@ public class TestAccounts {
         return UUID.randomUUID() + "@example.com";
     }
 
+    /** Giả lập request gửi từ một địa chỉ IP. */
+    public static RequestPostProcessor from(String address) {
+        return request -> {
+            request.setRemoteAddr(address);
+            return request;
+        };
+    }
+
     public Account registerOwner() throws Exception {
         String email = uniqueEmail();
         return account(email, mvc.perform(post("/api/auth/register")
+                        // Các test tạo nhiều shop hơn mức cho phép của một địa chỉ
+                        .with(from(email))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"shopName": "Shop test", "fullName": "Chủ shop", "email": "%s", "password": "%s"}

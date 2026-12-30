@@ -1,5 +1,10 @@
 package com.shopdesk.conversation;
 
+import java.time.Duration;
+import java.time.Instant;
+
+import com.shopdesk.common.AttemptLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Mã khách nằm trong header chứ không trong URL, vì URL hay bị ghi vào log. */
 @RestController
@@ -25,13 +31,20 @@ class VisitorConversationController {
 
     private final VisitorConversationService conversations;
 
+    // Mỗi hội thoại mới chiếm một chỗ trong hàng chờ. Để 20 vì nhiều khách dùng mạng di động có thể chung một IP
+    private final AttemptLimiter newConversations = new AttemptLimiter(20, Duration.ofHours(1));
+
     VisitorConversationController(VisitorConversationService conversations) {
         this.conversations = conversations;
     }
 
     @PostMapping("/shops/{key}/conversations")
     @ResponseStatus(HttpStatus.CREATED)
-    StartedConversation start(@PathVariable String key) {
+    StartedConversation start(@PathVariable String key, HttpServletRequest http) {
+        if (!newConversations.tryAcquire(http.getRemoteAddr(), Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Mạng của bạn đã mở quá nhiều hội thoại, hãy thử lại sau một giờ");
+        }
         return conversations.start(key);
     }
 

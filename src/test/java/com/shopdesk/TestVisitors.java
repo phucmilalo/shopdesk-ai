@@ -1,5 +1,7 @@
 package com.shopdesk;
 
+import java.util.UUID;
+
 import com.jayway.jsonpath.JsonPath;
 import com.shopdesk.TestAccounts.Account;
 import org.springframework.boot.test.context.TestComponent;
@@ -8,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static com.shopdesk.TestAccounts.from;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,13 +31,22 @@ public class TestVisitors {
     }
 
     public Visitor start(Account owner) throws Exception {
-        String publicKey = jdbc.queryForObject("""
-                SELECT s.public_key FROM shops s JOIN users u ON u.shop_id = s.id WHERE u.email = ?
-                """, String.class, owner.email());
-        String body = mvc.perform(post("/api/public/shops/{key}/conversations", publicKey))
+        // Các test mở nhiều hội thoại hơn mức cho phép của một địa chỉ
+        return start(owner, UUID.randomUUID().toString());
+    }
+
+    public Visitor start(Account owner, String address) throws Exception {
+        String body = open(owner, address)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return new Visitor(JsonPath.read(body, "$.id"), JsonPath.read(body, "$.visitorToken"));
+    }
+
+    public ResultActions open(Account owner, String address) throws Exception {
+        String publicKey = jdbc.queryForObject("""
+                SELECT s.public_key FROM shops s JOIN users u ON u.shop_id = s.id WHERE u.email = ?
+                """, String.class, owner.email());
+        return mvc.perform(post("/api/public/shops/{key}/conversations", publicKey).with(from(address)));
     }
 
     public ResultActions send(Visitor visitor, String content) throws Exception {
