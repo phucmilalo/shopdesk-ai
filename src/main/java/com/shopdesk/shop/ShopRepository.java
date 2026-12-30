@@ -22,4 +22,7 @@ interface ShopRepository extends JpaRepository<Shop, Long> {
             ON CONFLICT (shop_id, day) DO UPDATE SET used = ai_replies.used + 1 WHERE ai_replies.used < :limit
             """)
     int useAiReply(long shopId, LocalDate day, int limit);
+
+    @Query(nativeQuery = true, value = "SELECT used FROM ai_replies WHERE shop_id = :shopId AND day = :day")
+    Optional<Integer> findAiRepliesUsed(long shopId, LocalDate day);
 }
