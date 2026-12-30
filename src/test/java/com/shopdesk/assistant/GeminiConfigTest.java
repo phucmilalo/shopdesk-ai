@@ -3,6 +3,7 @@ package com.shopdesk.assistant;
 import java.net.InetSocketAddress;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import com.google.genai.Client;
 import com.sun.net.httpserver.HttpServer;
@@ -46,26 +47,39 @@ class GeminiConfigTest {
                 .isSameAs(context.getBean(Client.class)));
     }
 
-    /** SDK mặc định gửi lại 5 lần khi hết lượt, khách phải chờ gần nửa phút mới được chuyển cho nhân viên. */
+    /** Hết lượt thì gửi lại cũng vô ích: SDK mặc định thử 5 lần, khách phải chờ gần nửa phút mới gặp nhân viên. */
     @Test
-    void failedRequestsAreNotSentAgain() throws Exception {
+    void requestsOverTheQuotaAreNotSentAgain() throws Exception {
+        withGeminiAnswering(429, requests -> app.run(context -> {
+            assertThatThrownBy(() -> context.getBean(ChatModel.class).call("hỏi")).isNotNull();
+            assertThat(requests.getAndSet(0)).isEqualTo(1);
+            assertThatThrownBy(() -> context.getBean(EmbeddingModel.class).embed("hỏi")).isNotNull();
+            assertThat(requests).hasValue(1);
+        }));
+    }
+
+    /** Gemini miễn phí hay báo quá tải trong chốc lát. Không gửi lại thì khách bị chuyển cho nhân viên oan. */
+    @Test
+    void overloadedGeminiIsAskedAgainTwice() throws Exception {
+        withGeminiAnswering(503, requests -> app.run(context -> {
+            assertThatThrownBy(() -> context.getBean(ChatModel.class).call("hỏi")).isNotNull();
+            assertThat(requests).hasValue(3);
+        }));
+    }
+
+    private static void withGeminiAnswering(int status, Consumer<AtomicInteger> test) throws Exception {
         AtomicInteger requests = new AtomicInteger();
         HttpServer gemini = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         gemini.createContext("/", exchange -> {
             requests.incrementAndGet();
-            exchange.sendResponseHeaders(429, -1);
+            exchange.sendResponseHeaders(status, -1);
             exchange.close();
         });
         gemini.start();
         Client.setDefaultBaseUrls(
                 Optional.of("http://127.0.0.1:" + gemini.getAddress().getPort()), Optional.empty());
         try {
-            app.run(context -> {
-                assertThatThrownBy(() -> context.getBean(ChatModel.class).call("hỏi")).isNotNull();
-                assertThat(requests.getAndSet(0)).isEqualTo(1);
-                assertThatThrownBy(() -> context.getBean(EmbeddingModel.class).embed("hỏi")).isNotNull();
-                assertThat(requests).hasValue(1);
-            });
+            test.accept(requests);
         } finally {
             Client.setDefaultBaseUrls(Optional.empty(), Optional.empty());
             gemini.stop(0);
