@@ -1,7 +1,9 @@
 package com.shopdesk.conversation;
 
+import java.time.Instant;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +15,39 @@ public class BotConversationService {
 
     private final ConversationRepository conversations;
     private final MessageRepository messages;
+    private final ApplicationEventPublisher events;
 
-    BotConversationService(ConversationRepository conversations, MessageRepository messages) {
+    BotConversationService(ConversationRepository conversations, MessageRepository messages,
+            ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
+        this.events = events;
+    }
+
+    /** 10 tin gần nhất, tin cũ đứng trước. Rỗng nếu bot không phụ trách hội thoại này. */
+    @Transactional(readOnly = true)
+    public List<MessageResponse> recentMessages(long shopId, long id) {
+        if (!conversations.existsByIdAndShopIdAndStatus(id, shopId, ConversationStatus.BOT)) {
+            return List.of();
+        }
+        return messages.findTop10ByConversationIdOrderByIdDesc(id).reversed().stream()
+                .map(MessageResponse::from).toList();
+    }
+
+    /** Bỏ câu trả lời nếu nhân viên đã nhận hoặc khách đã kết thúc trong lúc bot soạn. */
+    @Transactional
+    public void reply(long shopId, long id, String content, List<String> sources) {
+        if (conversations.touchIfWithBot(id, shopId, Instant.now()) == 1) {
+            Message message = messages.save(new Message(id, SenderType.BOT, content, sources));
+            events.publishEvent(new MessageSent(shopId, id, MessageResponse.from(message)));
+        }
+    }
+
+    @Transactional
+    public void handOff(long shopId, long id) {
+        if (conversations.moveFromBotToQueue(id, shopId, Instant.now()) == 1) {
+            events.publishEvent(new StatusChanged(shopId, id, ConversationStatus.WAITING));
+        }
     }
 
     @Transactional(readOnly = true)

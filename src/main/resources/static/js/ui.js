@@ -37,11 +37,13 @@ export function formatTime(iso) {
 }
 
 /** Một tin có thể tới hai lần (từ REST và từ WebSocket), nên bỏ qua tin đã hiện. */
-export function showMessage(container, { id, content, createdAt }, isMine) {
+export function showMessage(container, { id, content, sources, createdAt }, isMine) {
   if ($(`m${id}`)) return;
   const time = element('time', { text: formatTime(createdAt) });
   time.dateTime = createdAt;
-  const bubble = element('div', { className: isMine ? 'message mine' : 'message', text: content }, time);
+  const bubble = element('div', { className: isMine ? 'message mine' : 'message', text: content });
+  if (sources?.length) bubble.append(element('small', { text: `Nguồn: ${sources.join(', ')}` }));
+  bubble.append(time);
   bubble.id = `m${id}`;
   container.append(bubble);
   container.scrollTop = container.scrollHeight;

@@ -17,10 +17,11 @@ import org.springframework.context.annotation.Import;
         webEnvironment = WebEnvironment.RANDOM_PORT, // WebSocket cần máy chủ thật, MockMvc không đủ
         properties = {
                 "shopdesk.auth.jwt-secret=khoa-chi-dung-cho-test-0123456789abcdef",
-                "spring.ai.model.embedding.text=none" // Test không gọi Gemini, dùng TestEmbeddings
+                // Test không gọi Gemini, dùng TestEmbeddings và TestChatModel
+                "spring.ai.model.embedding.text=none", "spring.ai.model.chat=none"
         })
 @AutoConfigureMockMvc
 @Import({TestDatabase.class, TestAccounts.class, TestVisitors.class, TestEmbeddings.class,
-        TestDocuments.class})
+        TestChatModel.class, TestDocuments.class})
 public @interface IntegrationTest {
 }

@@ -4,7 +4,7 @@ import java.util.Optional;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
-/** Tìm số điện thoại trong tin nhắn khách tự gõ. */
+/** Tìm và che số điện thoại trong tin nhắn khách tự gõ. */
 final class PhoneNumbers {
 
     /**
@@ -14,10 +14,19 @@ final class PhoneNumbers {
     private static final Pattern PHONE =
             Pattern.compile("(?<![\\p{L}\\d])(?:\\+?84|0)(?:[\\s.()-]*\\d){9,10}?(?!\\d)");
 
+    /** Che cả số dính liền chữ như "sđt0901234567": thà che nhầm một mã đơn còn hơn để lọt số điện thoại. */
+    private static final Pattern MASKED = Pattern.compile(PHONE.pattern().replace("\\p{L}", ""));
+
+    static final String MASK = "[số điện thoại]";
+
     private PhoneNumbers() {
     }
 
     static Optional<String> findLast(String text) {
         return PHONE.matcher(text).results().map(MatchResult::group).reduce((first, second) -> second);
+    }
+
+    static String mask(String text) {
+        return MASKED.matcher(text).replaceAll(MASK);
     }
 }

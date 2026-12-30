@@ -15,9 +15,13 @@ spring:
   ai:
     google:
       genai:
+        # Có giá trị mặc định để thiếu khóa thì chỉ phần AI lỗi, chat với nhân viên vẫn chạy
+        api-key: ${GEMINI_API_KEY:chua-co-khoa}
+        chat:
+          model: gemini-3.5-flash-lite
+          temperature: 0 # Câu trả lời phải bám tài liệu, không cần sáng tạo
         embedding:
-          # Có giá trị mặc định để thiếu khóa thì chỉ phần AI lỗi, chat với nhân viên vẫn chạy
-          api-key: ${GEMINI_API_KEY:chua-co-khoa}
+          api-key: ${spring.ai.google.genai.api-key}
           text:
             model: gemini-embedding-001
             dimensions: 768 # Đổi số này phải đổi cả cột embedding và tạo lại embedding cho mọi tài liệu
