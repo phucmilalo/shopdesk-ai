@@ -25,6 +25,9 @@ spring:
           text:
             model: gemini-embedding-001
             dimensions: 768 # Đổi số này phải đổi cả cột embedding và tạo lại embedding cho mọi tài liệu
+    tools:
+      limits:
+        max-calls-per-tool-default: 5 # Mỗi lần LLM tra đơn là thêm một lượt gọi Gemini. Quá số này thì chuyển nhân viên
 
 management:
   endpoints:

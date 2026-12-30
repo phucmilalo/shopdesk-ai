@@ -1,6 +1,7 @@
 package com.shopdesk.conversation;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -26,6 +27,16 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
     Page<ConversationSummary> findByShopId(Long shopId, Pageable pageable);
 
     Page<ConversationSummary> findByShopIdAndStatus(Long shopId, ConversationStatus status, Pageable pageable);
+
+    /** Hội thoại bot phụ trách mà tin cuối là của khách. */
+    @Query("""
+            select new com.shopdesk.conversation.UnansweredConversation(c.shopId, c.id)
+            from Conversation c join Message m on m.conversationId = c.id
+            where c.status = BOT and m.senderType = CUSTOMER
+            and m.id = (select max(latest.id) from Message latest where latest.conversationId = c.id)
+            order by m.id
+            """)
+    List<UnansweredConversation> findUnansweredByBot();
 
     /** Ghi nhận khách vừa nhắn. Trả về 0 nếu hội thoại đã đóng. */
     @Modifying

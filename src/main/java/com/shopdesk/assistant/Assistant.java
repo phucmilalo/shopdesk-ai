@@ -1,13 +1,12 @@
 package com.shopdesk.assistant;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Pattern;
 
 import com.google.genai.errors.ApiException;
 import com.shopdesk.assistant.AnswerWriter.Action;
@@ -21,6 +20,8 @@ import com.shopdesk.knowledge.DocumentSearch.Passage;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -38,17 +39,18 @@ class Assistant {
     private static final int MAX_QUESTIONS_IN_A_ROW = 2;
     private static final int MAX_ANSWER_LENGTH = 4000; // bằng độ dài cột messages.content
 
-    /** Hoàn tiền, khiếu nại, đòi gặp người. So với chữ đã bỏ dấu, vì khách hay gõ không dấu. */
-    private static final Pattern NEEDS_AGENT = Pattern.compile(
-            "hoan (lai )?tien|tra (lai )?tien( lai)? cho|tra lai tien|khieu nai"
-                    + "|(gap|noi chuyen|chat) (\\w+ )?(\\w+ )?(nhan vien|nguoi that|tu van vien|chu shop|quan ly)");
-
     private final BotConversationService conversations;
     private final DocumentSearch documents;
     private final AnswerWriter writer;
 
-    // shortcut: hàng chờ trong bộ nhớ, khởi động lại thì tin đang chờ không được trả lời cho tới khi khách nhắn tiếp
+    // shortcut: mọi shop dùng chung 4 luồng, tăng lên khi khách phải chờ lâu và gói Gemini cho gọi nhiều hơn
     private final ExecutorService workers = Executors.newFixedThreadPool(4);
+
+    /**
+     * Hội thoại đang có lượt chờ hoặc đang chạy, nên mỗi hội thoại chỉ chiếm một luồng.
+     * Giá trị là true nếu khách nhắn thêm từ lúc lượt đó bắt đầu đọc tin.
+     */
+    private final Map<Long, Boolean> turns = new ConcurrentHashMap<>();
 
     Assistant(BotConversationService conversations, DocumentSearch documents, AnswerWriter writer) {
         this.conversations = conversations;
@@ -60,7 +62,30 @@ class Assistant {
     @TransactionalEventListener
     void on(MessageSent event) {
         if (event.message().sender() == SenderType.CUSTOMER) {
-            workers.execute(() -> respond(event.shopId(), event.conversationId(), event.message().id()));
+            schedule(event.shopId(), event.conversationId());
+        }
+    }
+
+    /** Hàng chờ nằm trong bộ nhớ, nên tin chưa trả lời lúc tắt máy phải được xếp lại. */
+    @EventListener(ApplicationReadyEvent.class)
+    void resumeUnanswered() {
+        conversations.unanswered().forEach(conversation -> schedule(conversation.shopId(), conversation.id()));
+    }
+
+    private void schedule(long shopId, long conversationId) {
+        if (turns.put(conversationId, true) == null) {
+            workers.execute(() -> takeTurn(shopId, conversationId));
+        }
+    }
+
+    private void takeTurn(long shopId, long conversationId) {
+        turns.put(conversationId, false); // phải đứng trước lúc đọc tin, để tin tới sau đó luôn được xếp thêm một lượt
+        try {
+            respond(shopId, conversationId);
+        } finally {
+            if (!turns.remove(conversationId, false)) {
+                workers.execute(() -> takeTurn(shopId, conversationId)); // về cuối hàng, nhường khách khác
+            }
         }
     }
 
@@ -69,14 +94,14 @@ class Assistant {
         workers.shutdownNow();
     }
 
-    void respond(long shopId, long conversationId, long messageId) {
-        List<MessageResponse> history = conversations.recentMessages(shopId, conversationId);
-        // Rỗng: bot không còn phụ trách. Khách đã nhắn thêm: để lượt của tin mới nhất trả lời một lần cho tất cả.
-        if (history.isEmpty() || history.getLast().id() != messageId) {
+    void respond(long shopId, long conversationId) {
+        List<MessageResponse> history = conversations.history(shopId, conversationId);
+        // Rỗng: bot không còn phụ trách. Tin cuối là của bot: mọi tin của khách đã được trả lời.
+        if (history.isEmpty() || history.getLast().sender() != SenderType.CUSTOMER) {
             return;
         }
         try {
-            if (!needsAgent(history.getLast().content()) && conversations.tryUseAiReply(shopId)
+            if (!needsAgent(history) && conversations.tryUseAiReply(shopId)
                     && reply(shopId, conversationId, history)) {
                 return;
             }
@@ -89,16 +114,19 @@ class Assistant {
         conversations.handOff(shopId, conversationId);
     }
 
-    /** Trả về false nếu phải chuyển nhân viên. */
+    /** Trả về false nếu bot chủ ý chuyển nhân viên. Chuyển vì lỗi thì ném exception, để nơi gọi ghi log. */
     private boolean reply(long shopId, long conversationId, List<MessageResponse> history) {
         List<Passage> passages = documents.search(shopId, searchText(history));
         Draft draft = writer.write(shopId, conversationId, history, passages);
         if (draft.answer() == null || draft.answer().action() == null) {
+            throw new IllegalStateException("LLM trả lời thiếu action");
+        }
+        if (draft.answer().action() == Action.HANDOFF) {
             return false;
         }
         String content = draft.answer().content();
         if (!StringUtils.hasText(content) || content.length() > MAX_ANSWER_LENGTH) {
-            return false;
+            throw new IllegalStateException("LLM trả lời rỗng hoặc quá dài");
         }
         List<String> sources = draft.answer().action() == Action.ANSWER ? sources(draft, passages) : List.of();
         boolean allowed = switch (draft.answer().action()) {
@@ -107,7 +135,7 @@ class Assistant {
             case HANDOFF -> false;
         };
         if (allowed) {
-            conversations.reply(shopId, conversationId, content, sources);
+            conversations.reply(shopId, conversationId, history.getLast().id(), content, sources);
         }
         return allowed;
     }
@@ -143,9 +171,10 @@ class Assistant {
         return String.join("\n", latest);
     }
 
-    private static boolean needsAgent(String message) {
-        String plain = Normalizer.normalize(message.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").replace('đ', 'd').replaceAll("\\s+", " ");
-        return NEEDS_AGENT.matcher(plain).find();
+    /** Xét mọi tin chưa được trả lời, vì khách hay nhắn "hoàn tiền cho mình" rồi thêm "alo". */
+    private static boolean needsAgent(List<MessageResponse> history) {
+        return history.reversed().stream()
+                .takeWhile(message -> message.sender() == SenderType.CUSTOMER)
+                .anyMatch(message -> AgentRequest.isIn(message.content()));
     }
 }

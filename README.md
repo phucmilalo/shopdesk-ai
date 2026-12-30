@@ -37,3 +37,20 @@ Mở http://localhost:8080 để tạo shop và đăng nhập. Bấm **Chép lin
 ```
 
 Test chạy với PostgreSQL thật trong Docker, không cần bật database trước.
+
+## Shop mẫu và đo chất lượng bot
+
+Thư mục `samples` có một shop quần áo và một shop mỹ phẩm, dữ liệu bịa hoàn toàn. Nạp một shop vào ứng dụng đang chạy (`quan-ao` hoặc `my-pham`, cần JDK 21):
+
+```bash
+java src/test/java/com/shopdesk/SampleShops.java http://localhost:8080 quan-ao chu-shop@example.com
+```
+
+Hỏi bot 50 câu trong `samples/questions.yaml` bằng Gemini thật rồi chấm điểm. Cần khóa trong `.env`, tốn khoảng 80 lượt gọi và gần 10 phút, nên `./mvnw verify` không chạy phần này:
+
+```bash
+./mvnw test -Dtest=BotEvaluation
+./mvnw test -Dtest=BotEvaluation -Dquestions=TL01,DH03
+```
+
+Trong PowerShell, đặt tham số có dấu phẩy trong ngoặc kép: `"-Dquestions=TL01,DH03"`. Kết quả nằm trong `target/bot-evaluation.txt`.
