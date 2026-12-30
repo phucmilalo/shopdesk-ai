@@ -30,7 +30,8 @@ class DocumentIndexer {
     private final EmbeddingModel embeddingModel;
     private final VectorStore vectorStore;
     private final TransactionTemplate transaction;
-    private final TokenTextSplitter splitter = TokenTextSplitter.builder().build();
+    // Mặc định các đoạn từ 5 ký tự trở xuống bị bỏ, nên tài liệu "24/7" sẽ báo sẵn sàng mà bot không biết gì
+    private final TokenTextSplitter splitter = TokenTextSplitter.builder().withMinChunkLengthToEmbed(0).build();
 
     // shortcut: một luồng để không gửi dồn dập khi gói miễn phí giới hạn lượt gọi, tăng lên khi tài liệu phải chờ lâu
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -70,6 +71,9 @@ class DocumentIndexer {
             List<EmbeddedDocument> chunks = embed(document);
             finish(document, DocumentStatus.READY, chunks);
         } catch (RuntimeException e) {
+            if (worker.isShutdown()) {
+                return; // để nguyên PROCESSING, lần khởi động sau sẽ làm lại
+            }
             log.warn("Không tạo được embedding cho tài liệu {}", id, e);
             finish(document, DocumentStatus.FAILED, List.of());
         }

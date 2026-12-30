@@ -1,6 +1,10 @@
 package com.shopdesk.knowledge;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import com.shopdesk.IntegrationTest;
@@ -11,10 +15,17 @@ import com.shopdesk.TestEmbeddings;
 import com.shopdesk.knowledge.DocumentSearch.Passage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @IntegrationTest
 class DocumentSearchTest {
@@ -29,6 +40,12 @@ class DocumentSearchTest {
     DocumentSearch search;
     @Autowired
     DocumentIndexer indexer;
+    @Autowired
+    DocumentRepository repository;
+    @Autowired
+    VectorStore vectorStore;
+    @Autowired
+    TransactionTemplate transaction;
     @Autowired
     JdbcTemplate jdbc;
 
@@ -135,6 +152,44 @@ class DocumentSearchTest {
         indexer.resumeUnfinished();
 
         documents.awaitStatus(owner, id, "READY");
+        assertThat(search.search(shopId(owner), "đổi trong bảy ngày")).hasSize(1);
+    }
+
+    @Test
+    void veryShortDocumentIsStillFound() throws Exception {
+        Account owner = accounts.registerOwner();
+        documents.createReady(owner, "Giờ mở cửa", "24/7");
+
+        assertThat(search.search(shopId(owner), "mở cửa giờ nào")).extracting(Passage::content).containsExactly("24/7");
+    }
+
+    @Test
+    void documentInterruptedByAShutdownWaitsForTheNextStart() throws Exception {
+        Account owner = accounts.registerOwner();
+        int id = documents.createReady(owner, "Đổi trả", "Đổi trong bảy ngày");
+        jdbc.update("UPDATE documents SET status = 'PROCESSING' WHERE id = ?", id);
+        EmbeddingModel slow = mock();
+        CountDownLatch started = new CountDownLatch(1);
+        CompletableFuture<Void> interrupted = new CompletableFuture<>();
+        when(slow.embed(anyList())).thenAnswer(call -> {
+            started.countDown();
+            try {
+                Thread.sleep(20_000);
+            } catch (InterruptedException e) {
+                interrupted.complete(null);
+                throw new IllegalStateException(e);
+            }
+            return List.of();
+        });
+        DocumentIndexer stopping = new DocumentIndexer(repository, slow, vectorStore, transaction);
+
+        stopping.onDocumentChanged(new DocumentChanged(id));
+        started.await(10, TimeUnit.SECONDS);
+        stopping.stop();
+        interrupted.get(10, TimeUnit.SECONDS);
+
+        await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(2)).until(() -> "PROCESSING".equals(
+                jdbc.queryForObject("SELECT status FROM documents WHERE id = ?", String.class, id)));
         assertThat(search.search(shopId(owner), "đổi trong bảy ngày")).hasSize(1);
     }
 

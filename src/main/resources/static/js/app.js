@@ -3,6 +3,7 @@ import { loadDocuments } from './documents.js';
 import { loadOrders } from './orders.js';
 import { api, currentUser, logout } from './session.js';
 import { loadStaff } from './staff.js';
+import { loadStats } from './stats.js';
 import { $, run, showError } from './ui.js';
 
 /** Hàm chạy mỗi khi mở tab. Hội thoại tự cập nhật qua WebSocket nên không cần tải lại. */
@@ -11,6 +12,7 @@ const TABS = {
   documents: loadDocuments,
   orders: loadOrders,
   staff: loadStaff,
+  stats: loadStats,
 };
 
 function showTab() {
@@ -33,6 +35,15 @@ try {
     await navigator.clipboard.writeText(new URL(`chat.html?shop=${shop.publicKey}`, location.href).href);
     $('copy-link').textContent = 'Đã chép';
     setTimeout(() => { $('copy-link').textContent = 'Chép link chat'; }, 2000);
+  }));
+  $('bot-enabled').checked = shop.botEnabled;
+  $('bot-enabled').addEventListener('change', ({ target }) => run(target, async () => {
+    try {
+      await api('/api/shop/bot', { method: 'PUT', body: { enabled: target.checked } });
+    } catch (error) {
+      target.checked = !target.checked; // chưa lưu được thì công tắc phải trở về như cũ
+      throw error;
+    }
   }));
   $('logout').addEventListener('click', () => run($('logout'), logout));
   $('tabs').hidden = !currentUser().isOwner;

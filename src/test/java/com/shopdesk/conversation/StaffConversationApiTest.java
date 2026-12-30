@@ -36,7 +36,7 @@ class StaffConversationApiTest {
 
     @Test
     void agentClaimsRepliesAndCloses() throws Exception {
-        Account owner = accounts.registerOwner();
+        Account owner = accounts.registerOwnerWithoutBot();
         Account agent = accounts.addAgent(owner);
         Visitor visitor = visitors.start(owner);
         visitors.send(visitor, "Còn hàng không?");
@@ -59,7 +59,7 @@ class StaffConversationApiTest {
 
     @Test
     void onlyOneOf20SimultaneousClaimsSucceeds() throws Exception {
-        Account owner = accounts.registerOwner();
+        Account owner = accounts.registerOwnerWithoutBot();
         List<Account> staff = List.of(owner, accounts.addAgent(owner));
         Visitor visitor = visitors.start(owner);
 
@@ -80,7 +80,7 @@ class StaffConversationApiTest {
 
     @Test
     void onlyTheAssignedPersonCanReply() throws Exception {
-        Account owner = accounts.registerOwner();
+        Account owner = accounts.registerOwnerWithoutBot();
         Account agent = accounts.addAgent(owner);
         Visitor visitor = visitors.start(owner);
 
@@ -91,7 +91,7 @@ class StaffConversationApiTest {
 
     @Test
     void conversationOfAnotherShopIsNotFound() throws Exception {
-        Visitor visitor = visitors.start(accounts.registerOwner());
+        Visitor visitor = visitors.start(accounts.registerOwnerWithoutBot());
         Account stranger = accounts.registerOwner();
 
         read(stranger, visitor).andExpect(status().isNotFound());
@@ -103,8 +103,22 @@ class StaffConversationApiTest {
     }
 
     @Test
-    void queueShowsTheLongestWaitingFirst() throws Exception {
+    void staffSeeAndTakeOverConversationsWithTheBot() throws Exception {
         Account owner = accounts.registerOwner();
+        Account agent = accounts.addAgent(owner);
+        Visitor visitor = visitors.start(owner);
+
+        list(agent, "?status=WAITING").andExpect(jsonPath("$.content").isEmpty());
+        list(agent, "?status=BOT").andExpect(jsonPath("$.content[*].id", contains(visitor.conversationId())));
+
+        act(agent, visitor, "claim").andExpect(status().isNoContent());
+        reply(agent, visitor, "Mình hỗ trợ bạn nhé").andExpect(status().isCreated());
+        list(agent, "?status=BOT").andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    void queueShowsTheLongestWaitingFirst() throws Exception {
+        Account owner = accounts.registerOwnerWithoutBot();
         Visitor first = visitors.start(owner);
         Visitor second = visitors.start(owner);
         Visitor claimed = visitors.start(owner);

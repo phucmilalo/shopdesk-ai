@@ -27,8 +27,17 @@ class AnswerWriter {
             Chỉ dùng thông tin trong các ĐOẠN TÀI LIỆU bên dưới hoặc kết quả của công cụ findOrder. Không đoán.
             Chọn một action:
             - ANSWER: đủ thông tin để trả lời. Ghi vào sources số của các đoạn đã dùng.
-            - ASK: cần khách nói rõ hơn, hoặc khách chỉ chào. Hỏi đúng một câu trong content.
+            - ASK: cần khách nói rõ hơn, hoặc khách chỉ chào hay cảm ơn. Hỏi đúng một câu trong content,
+              khách cảm ơn thì hỏi còn cần gì nữa không.
             - HANDOFF: tài liệu không có câu trả lời, hoặc khách muốn hoàn tiền, khiếu nại, gặp người.
+
+            Tài liệu ghi shop có bán một mẫu, màu hay size không có nghĩa là còn hàng. Khách hỏi còn hàng hay hết hàng
+            mà tài liệu không ghi tồn kho thì chọn HANDOFF. Khách chỉ hỏi shop có bán loại đó không thì vẫn trả lời
+            theo tài liệu.
+
+            Bạn chỉ xem được đơn, không sửa được. Khách muốn thay đổi một đơn đã đặt, như hủy đơn hay đổi thông tin
+            nhận hàng, thì chọn HANDOFF ngay, kể cả khi chưa có mã đơn. Khách hỏi chính sách đổi trả hay đổi size thì
+            vẫn trả lời theo tài liệu.
 
             Hỏi về một đơn hàng: cần mã đơn và số điện thoại đặt hàng. Khách đã cho đủ thì gọi findOrder.
             Số điện thoại của khách đã được thay bằng %s; hệ thống tự dùng số thật, đừng hỏi lại nếu đã thấy chữ đó.
@@ -41,6 +50,8 @@ class AnswerWriter {
 
             ĐOẠN TÀI LIỆU:
             """.formatted(PhoneNumbers.MASK);
+
+    private static final int MAX_HISTORY = 10;
 
     enum Action { ANSWER, ASK, HANDOFF }
 
@@ -80,7 +91,7 @@ class AnswerWriter {
         }
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(system.toString()));
-        for (MessageResponse message : history) {
+        for (MessageResponse message : history.subList(Math.max(0, history.size() - MAX_HISTORY), history.size())) {
             String content = PhoneNumbers.mask(message.content());
             messages.add(message.sender() == SenderType.CUSTOMER
                     ? new UserMessage(content) : new AssistantMessage(content));

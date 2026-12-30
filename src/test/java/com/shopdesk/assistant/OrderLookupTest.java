@@ -17,6 +17,8 @@ import com.shopdesk.assistant.OrderLookup.Result;
 import com.shopdesk.order.OrderStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -41,7 +43,7 @@ class OrderLookupTest {
 
     @BeforeEach
     void shopWithOneOrder() throws Exception {
-        owner = accounts.registerOwner();
+        owner = accounts.registerOwnerWithoutBot();
         shopId = shopIdOf(owner);
         insertOrder(shopId, "DH001", "SHIPPING");
         visitor = visitors.start(owner);
@@ -57,6 +59,22 @@ class OrderLookupTest {
         assertThat(result.outcome()).isEqualTo(Outcome.FOUND);
         assertThat(result.status()).isEqualTo(OrderStatus.SHIPPING);
         assertThat(result.updatedAt()).isNotNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0084 901 234 567", "+84 (0)901234567", "840901234567", "0901_234_567", "sđt0901/234/567"})
+    void findsTheOrderHoweverThePhoneIsWritten(String phone) throws Exception {
+        visitors.send(visitor, "Đơn DH001 " + phone);
+
+        assertThat(find("DH001").outcome()).isEqualTo(Outcome.FOUND);
+    }
+
+    @Test
+    void orderCodeEndingLikeAPhonePrefixDoesNotSpoilThePhone() throws Exception {
+        insertOrder(shopId, "84", "SHIPPING");
+        visitors.send(visitor, "đơn 84 0901234567");
+
+        assertThat(find("84").outcome()).isEqualTo(Outcome.FOUND);
     }
 
     @Test

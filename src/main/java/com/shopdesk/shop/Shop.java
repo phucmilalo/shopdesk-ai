@@ -52,4 +52,8 @@ public class Shop {
     public boolean isBotEnabled() {
         return botEnabled;
     }
+
+    void setBotEnabled(boolean botEnabled) {
+        this.botEnabled = botEnabled;
+    }
 }
