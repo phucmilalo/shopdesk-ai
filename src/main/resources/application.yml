@@ -29,6 +29,15 @@ spring:
       limits:
         max-calls-per-tool-default: 5 # Mỗi lần LLM tra đơn là thêm một lượt gọi Gemini. Quá số này thì chuyển nhân viên
 
+server:
+  servlet:
+    session: # Chỉ dùng trong lúc sang Google rồi quay về
+      timeout: 10m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax # strict thì trình duyệt không gửi cookie khi từ trang Google quay về
+
 management:
   endpoints:
     web:
@@ -40,3 +49,6 @@ shopdesk:
     jwt-secret: ${SHOPDESK_JWT_SECRET}
     access-token-ttl: 15m
     refresh-token-ttl: 14d
+    google: # Để trống thì ẩn đăng nhập bằng Google
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}

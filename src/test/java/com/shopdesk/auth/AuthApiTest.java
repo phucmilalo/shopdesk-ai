@@ -44,6 +44,16 @@ class AuthApiTest {
     }
 
     @Test
+    void googleLoginIsOffWithoutAClientId() throws Exception {
+        Account owner = accounts.registerOwner();
+
+        mvc.perform(get("/api/auth/google")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+        mvc.perform(get("/oauth2/authorization/google")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/google/link").header("Authorization", owner.bearer()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void refreshCookieIsHiddenFromJavaScript() throws Exception {
         Cookie refreshCookie = accounts.registerOwner().refreshCookie();
 

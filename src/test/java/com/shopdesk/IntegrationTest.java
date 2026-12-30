@@ -18,7 +18,9 @@ import org.springframework.context.annotation.Import;
         properties = {
                 "shopdesk.auth.jwt-secret=khoa-chi-dung-cho-test-0123456789abcdef",
                 // Test không gọi Gemini, dùng TestEmbeddings và TestChatModel
-                "spring.ai.model.embedding.text=none", "spring.ai.model.chat=none"
+                "spring.ai.model.embedding.text=none", "spring.ai.model.chat=none",
+                // Máy đang có Client ID thật trong .env thì test vẫn chạy như chưa có
+                "shopdesk.auth.google.client-id="
         })
 @AutoConfigureMockMvc
 @Import({TestDatabase.class, TestAccounts.class, TestVisitors.class, TestEmbeddings.class,

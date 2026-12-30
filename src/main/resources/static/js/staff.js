@@ -1,17 +1,27 @@
-import { api } from './session.js';
+import { api, currentUser } from './session.js';
 import { $, element, run, showError } from './ui.js';
 
 export async function loadStaff() {
   try {
-    const staff = await api('/api/staff');
-    $('staff-list').replaceChildren(...staff.map(({ fullName, email, role }) => element('li', {},
+    const [staff, google] = await Promise.all([api('/api/staff'), api('/api/auth/google')]);
+    $('staff-list').replaceChildren(...staff.map(({ id, fullName, email, role, googleLinked }) => element('li', {},
       element('div', {},
         element('strong', { text: fullName }),
-        element('small', { text: email })),
-      element('span', { className: 'status', text: role === 'OWNER' ? 'Chủ shop' : 'Nhân viên' }))));
+        element('small', { text: email }),
+        ...(google.enabled && googleLinked ? [element('small', { text: 'Đã nối tài khoản Google' })] : [])),
+      element('span', { className: 'status', text: role === 'OWNER' ? 'Chủ shop' : 'Nhân viên' }),
+      ...(google.enabled && id === currentUser().userId ? [googleButton(googleLinked)] : []))));
   } catch (error) {
     showError(error.message);
   }
+}
+
+function googleButton(linked) {
+  const button = element('button', { text: linked ? 'Đổi tài khoản Google' : 'Nối Google' });
+  button.addEventListener('click', () => run(button, async () => {
+    location.assign((await api('/api/auth/google/link', { method: 'POST' })).url);
+  }));
+  return button;
 }
 
 $('staff-form').addEventListener('submit', event => {

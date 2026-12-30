@@ -6,13 +6,15 @@ import java.time.Instant;
 import com.shopdesk.auth.AuthService.Tokens;
 import com.shopdesk.common.AttemptLimiter;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,21 +29,24 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/auth")
 class AuthController {
 
-    static final String REFRESH_COOKIE = "refresh_token";
-
     record TokenResponse(String accessToken) {
     }
 
+    record GoogleStatus(boolean enabled) {
+    }
+
     private final AuthService auth;
-    private final AuthProperties properties;
+    private final RefreshCookie refreshCookie;
+    private final boolean googleEnabled;
 
     // Đếm theo IP chứ không theo email: khóa theo email thì ai cũng khóa được tài khoản của người khác
     private final AttemptLimiter failedLogins = new AttemptLimiter(10, Duration.ofMinutes(15));
     private final AttemptLimiter registrations = new AttemptLimiter(10, Duration.ofHours(1));
 
-    AuthController(AuthService auth, AuthProperties properties) {
+    AuthController(AuthService auth, RefreshCookie refreshCookie, ObjectProvider<GoogleLogin> google) {
         this.auth = auth;
-        this.properties = properties;
+        this.refreshCookie = refreshCookie;
+        this.googleEnabled = google.getIfAvailable() != null;
     }
 
     @PostMapping("/register")
@@ -65,7 +70,7 @@ class AuthController {
     }
 
     @PostMapping("/refresh")
-    ResponseEntity<TokenResponse> refresh(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
+    ResponseEntity<TokenResponse> refresh(@CookieValue(name = RefreshCookie.NAME, required = false) String refreshToken) {
         if (refreshToken == null) {
             throw new BadCredentialsException("Bạn chưa đăng nhập");
         }
@@ -73,13 +78,25 @@ class AuthController {
     }
 
     @PostMapping("/logout")
-    ResponseEntity<Void> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
+    ResponseEntity<Void> logout(@CookieValue(name = RefreshCookie.NAME, required = false) String refreshToken,
+            HttpServletRequest http) {
+        // Chỉ có phiên khi đang nối Google dở dang. Đăng xuất rồi thì người dùng sau không được làm nốt.
+        HttpSession session = http.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
         if (refreshToken != null) {
             auth.logout(refreshToken);
         }
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO))
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.cleared())
                 .build();
+    }
+
+    /** Trang web chỉ hiện nút Google khi đã cấu hình Client ID. */
+    @GetMapping("/google")
+    GoogleStatus google() {
+        return new GoogleStatus(googleEnabled);
     }
 
     private static ResponseStatusException tooManyAttempts(String message) {
@@ -88,18 +105,7 @@ class AuthController {
 
     private ResponseEntity<TokenResponse> withTokens(HttpStatus status, Tokens tokens) {
         return ResponseEntity.status(status)
-                .header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken(), properties.refreshTokenTtl()))
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.holding(tokens.refreshToken()))
                 .body(new TokenResponse(tokens.accessToken()));
-    }
-
-    private static String refreshCookie(String value, Duration maxAge) {
-        return ResponseCookie.from(REFRESH_COOKIE, value)
-                .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
-                .path("/api/auth")
-                .maxAge(maxAge)
-                .build()
-                .toString();
     }
 }

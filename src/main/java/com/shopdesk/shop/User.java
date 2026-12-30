@@ -32,6 +32,9 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    /** Mã tài khoản Google đã nối, rỗng nếu chưa nối. */
+    private String googleSub;
+
     @Column(updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -69,5 +72,9 @@ public class User {
 
     public Role getRole() {
         return role;
+    }
+
+    public boolean isGoogleLinked() {
+        return googleSub != null;
     }
 }
