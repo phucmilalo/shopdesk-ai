@@ -15,6 +15,7 @@ const STATUS_TEXT = {
 /** { id, token } của hội thoại đang mở. Giữ trong localStorage để tải lại trang vẫn chat tiếp được. */
 let conversation = JSON.parse(localStorage.getItem(storageKey));
 let stopListening = () => {};
+let reloadFailed = false;
 
 const conversationApi = (action, options) => request(`/api/public/conversations/${conversation.id}/${action}`, {
   ...options, headers: { 'X-Visitor-Token': conversation.token },
@@ -36,9 +37,12 @@ async function reload() {
     const history = await conversationApi('messages');
     showStatus(history.status);
     history.messages.forEach(show);
+    if (reloadFailed) showError(null); // chỉ xóa lỗi do chính hàm này báo, không xóa lỗi gửi tin
+    reloadFailed = false;
   } catch (error) {
-    if (error.status === 404) reset();
-    else showError(error.message);
+    if (error.status === 404) return reset();
+    showError(error.message);
+    reloadFailed = true;
   }
 }
 
