@@ -42,7 +42,7 @@ class AssistantTest {
 
         customerAsks("Đổi hàng được không?");
 
-        verify(conversations).reply(SHOP, CONVERSATION, "Đổi trong 7 ngày", List.of("Đổi trả"));
+        verify(conversations).reply(SHOP, CONVERSATION, 1, "Đổi trong 7 ngày", List.of("Đổi trả"));
     }
 
     @Test
@@ -81,11 +81,11 @@ class AssistantTest {
         llmSays(new Answer(Action.ASK, "Bạn cho mình mã đơn nhé?", List.of()));
 
         assistantSees(customer(1, "Đơn của mình đâu"), bot(2), customer(3, "Đơn hôm qua"));
-        assistant.respond(SHOP, CONVERSATION, 3);
-        verify(conversations).reply(SHOP, CONVERSATION, "Bạn cho mình mã đơn nhé?", List.of());
+        assistant.respond(SHOP, CONVERSATION);
+        verify(conversations).reply(SHOP, CONVERSATION, 3, "Bạn cho mình mã đơn nhé?", List.of());
 
         assistantSees(customer(1, "Đơn của mình đâu"), bot(2), customer(3, "Đơn hôm qua"), bot(4), customer(5, "Áo"));
-        assistant.respond(SHOP, CONVERSATION, 5);
+        assistant.respond(SHOP, CONVERSATION);
         verify(conversations).handOff(SHOP, CONVERSATION);
     }
 
@@ -95,14 +95,36 @@ class AssistantTest {
         assistantSees(customer(1, "A"), bot(2), customer(3, "B"), bot(4, "Đổi trả"), customer(5, "C"), bot(6),
                 customer(7, "D"));
 
-        assistant.respond(SHOP, CONVERSATION, 7);
+        assistant.respond(SHOP, CONVERSATION);
 
-        verify(conversations).reply(SHOP, CONVERSATION, "Mã đơn nào ạ?", List.of());
+        verify(conversations).reply(SHOP, CONVERSATION, 7, "Mã đơn nào ạ?", List.of());
+    }
+
+    @Test
+    void refundRequestIsNotMissedWhenMoreMessagesFollow() {
+        llmSays(new Answer(Action.ANSWER, "Chào bạn", List.of(1)));
+
+        assistantSees(customer(1, "Còn áo không"), bot(2, "Áo"), customer(3, "Tôi muốn hoàn tiền"), customer(4, "alo"));
+        assistant.respond(SHOP, CONVERSATION);
+
+        verifyHandedOff(1);
+        verifyNoInteractions(search, writer);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"Tôi muốn HOÀN TIỀN", "cho minh hoan tien", "trả lại tiền cho tôi", "Tôi sẽ khiếu nại",
-            "cho mình gặp nhân viên", "nói chuyện với người thật đi", "gap chu shop"})
+            "cho mình gặp nhân viên", "nói chuyện với người thật đi", "gap chu shop",
+            // Đòi gặp người
+            "cho mình gặp nv", "gặp người được không", "Cho tôi nói chuyện với người", "cho gặp tư vấn",
+            "chuyển cho nhân viên đi", "kết nối nhân viên giúp mình", "Tôi cần nhân viên hỗ trợ", "liên hệ nhân viên",
+            "nhắn tin với nhân viên", "trao đổi với nhân viên", "tư vấn viên đâu", "cho gặp admin", "người thật đâu",
+            "gặp trực tiếp một nhân viên", "gặp chủ cửa hàng", "gặp bạn nhân viên tư vấn", "có nhân viên nào không",
+            "Có ai ở đó không", "không muốn nói chuyện với bot",
+            // Đòi tiền, khiếu nại
+            "hoàn lại toàn bộ tiền cho tôi", "hoàn lại cho tôi tiền", "hoàn trả tiền cho mình", "hoàn cọc",
+            "trả tôi tiền", "trả tiền lại đây", "tra tien lai cho toi", "trả lại tôi tiền", "trả tiền cho tôi",
+            "lấy lại tiền", "refund cho mình", "đòi bồi thường", "trả hàng hoàn tiền", "khiếu lại",
+            "shop lừa đảo, tôi báo công an", "Chính sách hoàn tiền thế nào?"})
     void refundsComplaintsAndRequestsForAPersonNeverReachTheLlm(String message) {
         customerAsks(message);
 
@@ -116,10 +138,26 @@ class AssistantTest {
         assistantSees(customer(1, "Đổi hàng được không?"));
         when(conversations.tryUseAiReply(SHOP)).thenReturn(false);
 
-        assistant.respond(SHOP, CONVERSATION, 1);
+        assistant.respond(SHOP, CONVERSATION);
 
         verifyHandedOff(1);
         verifyNoInteractions(search, writer);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Mình trả tiền cho shipper được không?", "Nhận hàng rồi trả tiền cho shop hả?",
+            "Trả tiền cho đơn này bằng thẻ được không", "Sao tôi gặp lỗi khi nhân viên quét mã",
+            "Chị trả tiền cho em shipper nhé", "Áo này gặp nước có phai không", "Shop có đổi trả không",
+            "Shop có nhân viên giao hàng không", "Cần tư vấn size áo", "Có ai mặc size L chưa",
+            "Mình hoàn toàn chưa trả tiền", "Trả lại hàng thì mất tiền ship không",
+            // Bỏ dấu đi thì giống "bồi thường", "lừa đảo", "đền tiền", "công an"
+            "Kem này bôi thường xuyên được không", "Có áo lụa đào không", "Giao đến tiện không", "Cộng anh 2 cái"})
+    void ordinaryQuestionsAreLeftToTheBot(String message) {
+        llmSays(new Answer(Action.ANSWER, "Dạ được", List.of(1)));
+
+        customerAsks(message);
+
+        verify(conversations, never()).handOff(anyLong(), anyLong());
     }
 
     @Test
@@ -132,12 +170,22 @@ class AssistantTest {
     }
 
     @Test
-    void onlyTheLatestMessageIsAnsweredWhenTheCustomerSendsSeveral() {
+    void severalMessagesGetOneAnswer() {
+        llmSays(new Answer(Action.ANSWER, "Đổi trong 7 ngày", List.of(1)));
         assistantSees(customer(1, "Shop ơi"), customer(2, "Đổi hàng được không?"));
 
-        assistant.respond(SHOP, CONVERSATION, 1);
+        assistant.respond(SHOP, CONVERSATION);
 
-        verifyNoInteractions(writer);
+        verify(conversations).reply(SHOP, CONVERSATION, 2, "Đổi trong 7 ngày", List.of("Đổi trả"));
+    }
+
+    @Test
+    void staysSilentWhenEveryMessageHasBeenAnswered() {
+        assistantSees(customer(1, "Tôi muốn hoàn tiền"), bot(2));
+
+        assistant.respond(SHOP, CONVERSATION);
+
+        verifyNoInteractions(search, writer);
         verify(conversations, never()).handOff(anyLong(), anyLong());
     }
 
@@ -145,7 +193,7 @@ class AssistantTest {
     void staysSilentWhenTheConversationIsNoLongerWithTheBot() {
         assistantSees();
 
-        assistant.respond(SHOP, CONVERSATION, 1);
+        assistant.respond(SHOP, CONVERSATION);
 
         verifyNoInteractions(search, writer);
         verify(conversations, never()).handOff(anyLong(), anyLong());
@@ -153,11 +201,11 @@ class AssistantTest {
 
     private void customerAsks(String question) {
         assistantSees(customer(1, question));
-        assistant.respond(SHOP, CONVERSATION, 1);
+        assistant.respond(SHOP, CONVERSATION);
     }
 
     private void assistantSees(MessageResponse... history) {
-        when(conversations.recentMessages(SHOP, CONVERSATION)).thenReturn(List.of(history));
+        when(conversations.history(SHOP, CONVERSATION)).thenReturn(List.of(history));
         when(conversations.tryUseAiReply(SHOP)).thenReturn(true);
         when(search.search(anyLong(), anyString())).thenReturn(
                 List.of(new Passage(9, "Đổi trả", "Đổi trong 7 ngày"), new Passage(9, "Đổi trả", "Còn tem")));
@@ -169,7 +217,7 @@ class AssistantTest {
 
     private void verifyHandedOff(int times) {
         verify(conversations, times(times)).handOff(SHOP, CONVERSATION);
-        verify(conversations, never()).reply(anyLong(), anyLong(), any(), any());
+        verify(conversations, never()).reply(anyLong(), anyLong(), anyLong(), any(), any());
     }
 
     private static MessageResponse customer(long id, String content) {
