@@ -67,9 +67,9 @@ record OrderCsv(List<Row> rows, List<RowError> errors) {
         }
     }
 
-    /** Đưa +84 90 123 4567 và 090.123.4567 về cùng dạng 0901234567, để tra đơn không phụ thuộc cách gõ. */
+    /** Đưa +84 90 123 4567, 0084 90 123 4567 và 090.123.4567 về cùng dạng 0901234567, để tra đơn không phụ thuộc cách gõ. */
     static String normalizePhone(String phone) {
-        return phone.replaceAll("[\\s.()-]", "").replaceFirst("^\\+?84(?=\\d{9,10}$)", "0");
+        return phone.replaceAll("[\\s.()-]", "").replaceFirst("^(\\+|00)?840?(?=\\d{9,10}$)", "0");
     }
 
     private static class InvalidRowException extends Exception {

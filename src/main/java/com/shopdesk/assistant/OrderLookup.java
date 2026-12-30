@@ -48,7 +48,7 @@ class OrderLookup {
         if (!conversations.startOrderLookup(shopId, conversationId)) {
             return Result.of(Outcome.LOCKED);
         }
-        Optional<OrderResponse> order = orders.find(shopId, code, phone.get());
+        Optional<OrderResponse> order = orders.find(shopId, code, phone.get().replaceAll("\\D", ""));
         if (order.isEmpty()) {
             // Sai mã, sai số hay đơn của shop khác đều trả lời như nhau, để người dò không biết sai phần nào
             return Result.of(Outcome.NOT_FOUND);
