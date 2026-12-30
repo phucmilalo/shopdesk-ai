@@ -4,6 +4,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.shopdesk.assistant.AnswerWriter.Action;
 import com.shopdesk.assistant.AnswerWriter.Answer;
 import com.shopdesk.conversation.BotConversationService;
@@ -14,6 +18,9 @@ import com.shopdesk.knowledge.DocumentSearch.Passage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -167,6 +174,52 @@ class AssistantTest {
         customerAsks("Đổi hàng được không?");
 
         verifyHandedOff(1);
+    }
+
+    /** Bộ đo chất lượng dựa vào dòng WARN để tách "chuyển vì lỗi" khỏi "bot chủ ý chuyển". */
+    @Test
+    void onlyFailuresAreLoggedAndWithoutTheChat() {
+        List<String> warnings = warningsWhile(() -> {
+            for (Answer broken : new Answer[] {null, new Answer(null, "Mật", List.of(1)),
+                    new Answer(Action.ANSWER, " ", List.of(1)), new Answer(Action.ASK, null, List.of()),
+                    new Answer(Action.ANSWER, "Mật".repeat(2000), List.of(1))}) {
+                llmSays(broken);
+                customerAsks("Đơn của mình, sđt 0901234567");
+            }
+            when(writer.write(anyLong(), anyLong(), any(), any())).thenThrow(new IllegalStateException("Mật 0901234567"));
+            customerAsks("Đơn của mình, sđt 0901234567");
+        });
+        assertThat(warnings).hasSize(6).noneMatch(line -> line.contains("Mật") || line.contains("0901234567"));
+    }
+
+    @Test
+    void deliberateHandOffsAreNotLoggedAsFailures() {
+        List<String> warnings = warningsWhile(() -> {
+            for (Answer handOff : new Answer[] {new Answer(Action.HANDOFF, null, null),
+                    new Answer(Action.HANDOFF, "Mình chuyển nhân viên nhé", List.of()),
+                    new Answer(Action.ANSWER, "Tôi đoán là được", List.of())}) {
+                llmSays(handOff);
+                customerAsks("Đổi hàng được không?");
+            }
+            customerAsks("Tôi muốn hoàn tiền");
+        });
+
+        verifyHandedOff(4);
+        assertThat(warnings).isEmpty();
+    }
+
+    private static List<String> warningsWhile(Runnable action) {
+        Logger logger = (Logger) LoggerFactory.getLogger(Assistant.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            action.run();
+        } finally {
+            logger.detachAppender(appender);
+        }
+        return appender.list.stream().filter(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                .map(ILoggingEvent::getFormattedMessage).toList();
     }
 
     @Test

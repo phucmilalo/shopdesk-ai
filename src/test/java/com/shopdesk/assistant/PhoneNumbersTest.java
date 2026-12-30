@@ -23,6 +23,11 @@ class PhoneNumbersTest {
             DH0 0901234567                   | 0901234567
             sđt0901234567                    | 0901234567
             0901/234/567                     | 0901/234/567
+            đơn DH084 0901 234 567           | 0901 234 567
+            đơn 084 0901 234 567             | 0901 234 567
+            DH084 0084/901/234/567           | 0084/901/234/567
+            mã 07 +84 901 234 567            | +84 901 234 567
+            09 01 23 45 67 12 áo             | 09 01 23 45 67
             """)
     void findsTheLastPhoneNumberInAMessage(String text, String expected) {
         assertThat(PhoneNumbers.findLast(text)).contains(expected);
@@ -38,6 +43,11 @@ class PhoneNumbersTest {
             đơn 84 0901234567             | đơn 84 [số điện thoại]
             DH0 0901234567                | DH0 [số điện thoại]
             0900000001,0900000002         | [số điện thoại],[số điện thoại]
+            đơn DH084 0901 234 567        | đơn DH084 [số điện thoại]
+            đơn 084 0901 234 567          | đơn 084 [số điện thoại]
+            DH084 0084/901/234/567        | DH084 [số điện thoại]
+            +84 (0) - 901 - 234 - 567     | [số điện thoại]
+            mã 12/84 901 234 567          | mã 12/[số điện thoại]
             (090) 123 4567                | ([số điện thoại]
             """)
     void masksEveryPhoneNumberAndNothingElse(String text, String expected) {

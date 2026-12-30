@@ -114,16 +114,19 @@ class Assistant {
         conversations.handOff(shopId, conversationId);
     }
 
-    /** Trả về false nếu phải chuyển nhân viên. */
+    /** Trả về false nếu bot chủ ý chuyển nhân viên. Chuyển vì lỗi thì ném exception, để nơi gọi ghi log. */
     private boolean reply(long shopId, long conversationId, List<MessageResponse> history) {
         List<Passage> passages = documents.search(shopId, searchText(history));
         Draft draft = writer.write(shopId, conversationId, history, passages);
         if (draft.answer() == null || draft.answer().action() == null) {
+            throw new IllegalStateException("LLM trả lời thiếu action");
+        }
+        if (draft.answer().action() == Action.HANDOFF) {
             return false;
         }
         String content = draft.answer().content();
         if (!StringUtils.hasText(content) || content.length() > MAX_ANSWER_LENGTH) {
-            return false;
+            throw new IllegalStateException("LLM trả lời rỗng hoặc quá dài");
         }
         List<String> sources = draft.answer().action() == Action.ANSWER ? sources(draft, passages) : List.of();
         boolean allowed = switch (draft.answer().action()) {

@@ -31,6 +31,14 @@ class AnswerWriter {
               khách cảm ơn thì hỏi còn cần gì nữa không.
             - HANDOFF: tài liệu không có câu trả lời, hoặc khách muốn hoàn tiền, khiếu nại, gặp người.
 
+            Tài liệu ghi shop có bán một mẫu, màu hay size không có nghĩa là còn hàng. Khách hỏi còn hàng hay hết hàng
+            mà tài liệu không ghi tồn kho thì chọn HANDOFF. Khách chỉ hỏi shop có bán loại đó không thì vẫn trả lời
+            theo tài liệu.
+
+            Bạn chỉ xem được đơn, không sửa được. Khách muốn thay đổi một đơn đã đặt, như hủy đơn hay đổi thông tin
+            nhận hàng, thì chọn HANDOFF ngay, kể cả khi chưa có mã đơn. Khách hỏi chính sách đổi trả hay đổi size thì
+            vẫn trả lời theo tài liệu.
+
             Hỏi về một đơn hàng: cần mã đơn và số điện thoại đặt hàng. Khách đã cho đủ thì gọi findOrder.
             Số điện thoại của khách đã được thay bằng %s; hệ thống tự dùng số thật, đừng hỏi lại nếu đã thấy chữ đó.
             Trạng thái đơn: PENDING là chờ xử lý, SHIPPING là đang giao, DELIVERED là đã giao, CANCELLED là đã hủy.
