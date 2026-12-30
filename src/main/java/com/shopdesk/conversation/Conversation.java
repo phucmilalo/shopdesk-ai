@@ -34,6 +34,9 @@ class Conversation {
 
     private Long assignedTo;
 
+    /** Đã từng chờ hoặc được nhân viên nhận. Đóng hội thoại rồi vẫn giữ, để thống kê. */
+    private boolean handedOff;
+
     private int failedOrderLookups;
 
     @Column(updatable = false)
@@ -49,6 +52,7 @@ class Conversation {
         this.shopId = shopId;
         this.visitorTokenHash = visitorTokenHash;
         this.status = status;
+        this.handedOff = status == ConversationStatus.WAITING;
     }
 
     Long getId() {

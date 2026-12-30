@@ -42,7 +42,7 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
 
     @Modifying
     @Query("""
-            update Conversation c set c.status = WAITING, c.updatedAt = :now
+            update Conversation c set c.status = WAITING, c.handedOff = true, c.updatedAt = :now
             where c.id = :id and c.shopId = :shopId and c.status = BOT
             """)
     int moveFromBotToQueue(long id, long shopId, Instant now);
@@ -54,7 +54,8 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
     /** Hai nhân viên cùng nhận thì chỉ một người được 1, người kia được 0. */
     @Modifying
     @Query("""
-            update Conversation c set c.status = ASSIGNED, c.assignedTo = :userId, c.updatedAt = :now
+            update Conversation c set c.status = ASSIGNED, c.assignedTo = :userId, c.handedOff = true,
+                c.updatedAt = :now
             where c.id = :id and c.shopId = :shopId and c.status in (BOT, WAITING)
             """)
     int claim(long id, long shopId, long userId, Instant now);
@@ -88,4 +89,29 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
             where c.id = :id and c.shopId = :shopId
             """)
     int removeFailedOrderLookup(long id, long shopId);
+
+    interface Counts {
+
+        long getConversations();
+
+        long getResolvedByBot();
+
+        long getHandedOff();
+    }
+
+    /**
+     * Chỉ tính hội thoại có tin của khách, để người mở trang rồi đi không làm sai tỷ lệ.
+     * Khách ít khi bấm kết thúc, nên bot trả lời xong mà khách im lặng từ quietSince cũng là xử lý xong.
+     */
+    @Query("""
+            select count(*) as conversations,
+                count(*) filter (where c.handedOff) as handedOff,
+                count(*) filter (where not c.handedOff and (c.status = CLOSED or c.updatedAt <= :quietSince)
+                    and exists (select 1 from Message m where m.conversationId = c.id and m.senderType = BOT)
+                ) as resolvedByBot
+            from Conversation c
+            where c.shopId = :shopId and c.createdAt >= :from
+                and exists (select 1 from Message m where m.conversationId = c.id and m.senderType = CUSTOMER)
+            """)
+    Counts countSince(long shopId, Instant from, Instant quietSince);
 }

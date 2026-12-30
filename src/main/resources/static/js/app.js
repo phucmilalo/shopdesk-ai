@@ -3,6 +3,7 @@ import { loadDocuments } from './documents.js';
 import { loadOrders } from './orders.js';
 import { api, currentUser, logout } from './session.js';
 import { loadStaff } from './staff.js';
+import { loadStats } from './stats.js';
 import { $, run, showError } from './ui.js';
 
 /** Hàm chạy mỗi khi mở tab. Hội thoại tự cập nhật qua WebSocket nên không cần tải lại. */
@@ -11,6 +12,7 @@ const TABS = {
   documents: loadDocuments,
   orders: loadOrders,
   staff: loadStaff,
+  stats: loadStats,
 };
 
 function showTab() {

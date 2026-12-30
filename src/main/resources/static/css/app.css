@@ -233,8 +233,15 @@ button.ticket[aria-current="true"] { background: var(--accent); color: var(--on-
   .rows li { flex-wrap: wrap; }
   .rows div { flex-basis: 100%; }
   .rows .status { margin-right: auto; }
-  #tabs a { padding-inline: .6rem; }
+  #tabs a { padding-inline: .25rem; font-stretch: 85%; }
+  #tabs { justify-content: space-between; }
 }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin-block: 1.25rem; }
+.stats div { padding: 1rem 1.25rem; border-radius: .5rem; background: var(--card); }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; font-size: 2rem; font-stretch: 85%; font-weight: 800; }
+.stats small { display: block; color: var(--muted); font-size: .9375rem; font-stretch: 100%; font-weight: 400; }
 
 .filter { display: block; margin-bottom: .75rem; font-weight: 600; }
 .scroll { overflow-x: auto; margin-bottom: 1rem; }

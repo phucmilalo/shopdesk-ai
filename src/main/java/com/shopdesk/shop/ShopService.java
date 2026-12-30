@@ -12,8 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ShopService {
 
-    private static final int MAX_AI_REPLIES_PER_DAY = 200; // index.html cũng ghi số này cho chủ shop biết
-    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
+    public static final int MAX_AI_REPLIES_PER_DAY = 200; // index.html cũng ghi số này cho chủ shop biết
+    public static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final ShopRepository shops;
     private final CurrentShop currentShop;
@@ -49,5 +49,10 @@ public class ShopService {
     @Transactional
     public boolean tryUseAiReply(long shopId, Instant now) {
         return shops.useAiReply(shopId, now.atZone(VIETNAM).toLocalDate(), MAX_AI_REPLIES_PER_DAY) == 1;
+    }
+
+    /** Số lượt AI shop đã dùng trong ngày chứa now, theo giờ Việt Nam. */
+    public int aiRepliesUsed(long shopId, Instant now) {
+        return shops.findAiRepliesUsed(shopId, now.atZone(VIETNAM).toLocalDate()).orElse(0);
     }
 }

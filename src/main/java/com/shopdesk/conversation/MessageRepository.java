@@ -15,6 +15,12 @@ interface MessageRepository extends JpaRepository<Message, Long> {
     long countByConversationIdAndSenderTypeAndCreatedAtAfter(Long conversationId, SenderType senderType, Instant after);
 
     @Query("""
+            select count(*) from Message m join Conversation c on c.id = m.conversationId
+            where c.shopId = :shopId and m.senderType = CUSTOMER and m.createdAt >= :from
+            """)
+    long countFromCustomersSince(long shopId, Instant from);
+
+    @Query("""
             select m.content from Message m join Conversation c on c.id = m.conversationId
             where c.id = :conversationId and c.shopId = :shopId and m.senderType = CUSTOMER
             order by m.id desc
