@@ -1,5 +1,6 @@
 package com.shopdesk;
 
+import java.util.Map;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
@@ -9,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.json.JsonMapper;
 
 import static com.shopdesk.TestAccounts.from;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -53,9 +55,7 @@ public class TestVisitors {
         return mvc.perform(post("/api/public/conversations/{id}/messages", visitor.conversationId())
                 .header("X-Visitor-Token", visitor.token())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"content": "%s"}
-                        """.formatted(content)));
+                .content(JsonMapper.shared().writeValueAsString(Map.of("content", content))));
     }
 
     public ResultActions read(Visitor visitor) throws Exception {
