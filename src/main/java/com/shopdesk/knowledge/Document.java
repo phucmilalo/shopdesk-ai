@@ -2,6 +2,7 @@ package com.shopdesk.knowledge;
 
 import java.time.Instant;
 
+import com.shopdesk.common.ConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -27,9 +28,8 @@ class Document {
 
     private String content;
 
-    // shortcut: chưa có embedding nên lưu xong là READY, đổi thành PROCESSING khi có tìm kiếm theo nghĩa
     @Enumerated(EnumType.STRING)
-    private DocumentStatus status = DocumentStatus.READY;
+    private DocumentStatus status = DocumentStatus.PROCESSING;
 
     @Column(updatable = false)
     private Instant createdAt = Instant.now();
@@ -50,10 +50,22 @@ class Document {
         this.title = title;
         this.content = content;
         this.updatedAt = Instant.now();
+        this.status = DocumentStatus.PROCESSING;
+    }
+
+    void retry() {
+        if (status != DocumentStatus.FAILED) {
+            throw new ConflictException("Chỉ thử lại được tài liệu bị lỗi");
+        }
+        this.status = DocumentStatus.PROCESSING;
     }
 
     Long getId() {
         return id;
+    }
+
+    Long getShopId() {
+        return shopId;
     }
 
     String getTitle() {

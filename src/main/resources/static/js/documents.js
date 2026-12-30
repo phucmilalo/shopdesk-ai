@@ -6,11 +6,14 @@ const form = $('document-form');
 
 /** id của tài liệu đang sửa, null nghĩa là đang thêm mới. */
 let editingId = null;
+let refreshTimer;
 
 export async function loadDocuments() {
   try {
     const documents = await api('/api/documents');
     $('document-list').replaceChildren(...documents.map(toRow));
+    clearTimeout(refreshTimer);
+    if (documents.some(({ status }) => status === 'PROCESSING')) refreshTimer = setTimeout(loadDocuments, 2000);
     $('document-note').textContent = documents.length ? '' : 'Chưa có tài liệu nào. Thêm tài liệu đầu tiên, ví dụ chính sách đổi trả.';
   } catch (error) {
     showError(error.message);
@@ -31,12 +34,19 @@ function toRow({ id, title, status, updatedAt }) {
       await loadDocuments();
     });
   });
+  const retry = element('button', { text: 'Thử lại' });
+  retry.setAttribute('aria-label', `Thử lại ${title}`);
+  retry.hidden = status !== 'FAILED';
+  retry.addEventListener('click', () => run(retry, async () => {
+    await api(`/api/documents/${id}/retry`, { method: 'POST' });
+    await loadDocuments();
+  }));
   return element('li', {},
     element('div', {},
       element('strong', { text: title }),
       element('small', { text: `Cập nhật ${formatTime(updatedAt)}` })),
     element('span', { className: `status ${status}`, text: STATUS_TEXT[status] }),
-    edit, remove);
+    retry, edit, remove);
 }
 
 async function startEditing(id) {

@@ -47,6 +47,13 @@ class DocumentController {
         return documents.update(id, request);
     }
 
+    /** Xử lý lại tài liệu FAILED. 202 vì việc này chạy nền. */
+    @PostMapping("/{id}/retry")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void retry(@PathVariable long id) {
+        documents.retry(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable long id) {

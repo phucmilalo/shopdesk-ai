@@ -12,6 +12,15 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Flyway tạo bảng, Hibernate chỉ kiểm tra entity có khớp không
+  ai:
+    google:
+      genai:
+        embedding:
+          # Có giá trị mặc định để thiếu khóa thì chỉ phần AI lỗi, chat với nhân viên vẫn chạy
+          api-key: ${GEMINI_API_KEY:chua-co-khoa}
+          text:
+            model: gemini-embedding-001
+            dimensions: 768 # Đổi số này phải đổi cả cột embedding và tạo lại embedding cho mọi tài liệu
 
 management:
   endpoints:

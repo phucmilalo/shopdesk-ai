@@ -4,7 +4,7 @@ Dịch vụ web giúp nhiều shop online trả lời khách: chatbot trả lờ
 
 **Đang làm.** Hiện có: đăng ký, đăng nhập, quản lý nhân viên, quản lý tài liệu, nhập đơn hàng từ CSV, chat trực tiếp giữa khách và nhân viên, tách dữ liệu từng shop.
 
-Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL, Flyway, Testcontainers, GitHub Actions.
+Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL, pgvector, Spring AI, Flyway, Testcontainers, GitHub Actions.
 
 ## Chạy trên máy
 
@@ -14,6 +14,8 @@ Chỉ cần Docker đang chạy:
 cp .env.example .env
 docker compose up --build
 ```
+
+Muốn tài liệu được xử lý cho chatbot thì ghi khóa Gemini vào `GEMINI_API_KEY` trong `.env`. Gói miễn phí cho phép Google dùng nội dung gửi lên, nên chỉ dùng dữ liệu mẫu.
 
 Khi sửa code thì chạy riêng database và ứng dụng cho nhanh (cần JDK 21):
 
