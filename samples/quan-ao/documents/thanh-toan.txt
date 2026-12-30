@@ -1,0 +1,12 @@
+Thanh toán
+
+Shop nhận ba cách thanh toán:
+- COD: trả tiền mặt cho người giao khi nhận hàng, áp dụng toàn quốc.
+- Chuyển khoản ngân hàng: số tài khoản hiện ở bước đặt hàng, nội dung chuyển khoản ghi mã đơn.
+- Ví điện tử: quét mã QR ở bước đặt hàng.
+
+Đơn từ 2.000.000đ trở lên cần chuyển khoản trước 20%, phần còn lại trả khi nhận hàng.
+
+Chuyển khoản trước toàn bộ được giảm 10.000đ mỗi đơn. Shop chưa hỗ trợ trả góp và thẻ tín dụng.
+
+Cần hóa đơn VAT thì báo ngay trong ngày đặt hàng, kèm tên công ty và mã số thuế. Hóa đơn điện tử gửi qua email trong 3 ngày làm việc.
