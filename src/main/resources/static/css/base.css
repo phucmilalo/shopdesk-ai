@@ -21,10 +21,38 @@
   --muted: #535c80;
   --line: #d3d9e8;
   --paper: #edf0f7;
+  --card: #fff;
   --accent: #2440b8;
+  --on-accent: #fff;
   --pink: #ffd3de;
   --blue: #cfe0fa;
   --danger: #b3123f;
+  /* Riêng cho hình minh họa và trang đăng nhập */
+  --sky: #2440b8;
+  --floor: #1b2250;
+  --outline: #1b2250;
+  --stripe: #2440b8;
+  --cloth: #fff;
+  --screen: #fff;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8ebff;
+  --muted: #a9b2da;
+  --line: #333d72;
+  --paper: #10163a;
+  --card: #1b2352;
+  --accent: #a3b6ff;
+  --on-accent: #10163a;
+  --pink: #702b4b;
+  --blue: #29458a;
+  --danger: #ff91ac;
+  --sky: #0b1030;
+  --floor: #2a356e;
+  --outline: #a3b6ff;
+  --cloth: #d5dcfa;
+  --screen: #ffd966;
 }
 
 /* Màu theo việc cần làm: hồng là đang chờ shop, xanh là đang tiến hành, trắng là đã xong */
@@ -46,13 +74,13 @@ body {
   padding: 0 .5rem;
   border: 1px solid var(--slip, var(--line));
   border-radius: .25rem;
-  background: var(--slip, #fff);
+  background: var(--slip, var(--card));
   color: var(--ink);
   font-size: .875rem;
 }
 .status:empty { display: none; }
 .status.CANCELLED { color: var(--muted); text-decoration: line-through; }
-.status.FAILED { border-color: var(--danger); background: var(--danger); color: #fff; }
+.status.FAILED { border-color: var(--danger); background: var(--danger); color: var(--on-accent); }
 
 .message {
   max-width: min(82%, 36rem);
@@ -60,7 +88,7 @@ body {
   padding: .55rem .8rem;
   border: 1px solid var(--line);
   border-radius: 1rem 1rem 1rem .25rem;
-  background: #fff;
+  background: var(--card);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -70,8 +98,15 @@ body {
   border-color: var(--accent);
   border-radius: 1rem 1rem .25rem 1rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
+
+/* Chỉ tin mới nhất chuyển động, nên mở lại hội thoại dài không bị nháy cả loạt */
+@media (prefers-reduced-motion: no-preference) {
+  .message:last-child { animation: pop .2s ease-out; transform-origin: bottom left; }
+  .message.mine:last-child { transform-origin: bottom right; }
+}
+@keyframes pop { from { opacity: 0; transform: scale(.9); } }
 
 .message time { display: block; margin-top: .15rem; font-size: .8125rem; opacity: .85; }
 
@@ -80,11 +115,13 @@ input, textarea, select {
   padding: .6rem .8rem;
   border: 1px solid #7d87a8;
   border-radius: .375rem;
-  background: #fff;
+  background: var(--card);
   color: inherit;
   /* Dưới 16px thì iPhone tự phóng to trang khi bấm vào ô nhập */
   font: inherit;
 }
+
+::placeholder { color: var(--muted); opacity: 1; }
 
 .composer { display: flex; gap: .5rem; align-items: flex-end; }
 .composer textarea { flex: 1; min-width: 0; max-height: 8rem; resize: none; field-sizing: content; }
@@ -94,7 +131,7 @@ button {
   padding: 0 1rem;
   border: 1px solid var(--accent);
   border-radius: .375rem;
-  background: #fff;
+  background: var(--card);
   color: var(--accent);
   font: inherit;
   font-weight: 600;
@@ -102,11 +139,25 @@ button {
 }
 
 button:hover:enabled { background: var(--paper); }
-button.primary, button.primary:hover:enabled { background: var(--accent); color: #fff; }
+button.primary, button.primary:hover:enabled { background: var(--accent); color: var(--on-accent); }
 button.primary:hover:enabled { background: var(--ink); }
 button.quiet { border-color: transparent; background: none; }
 button.quiet:hover:enabled { text-decoration: underline; }
 button.danger { color: var(--danger); }
+
+/* Công tắc ngày đêm: núm là mặt trời, gạt sang phải thành trăng khuyết */
+#theme { flex: none; width: 4.25rem; padding: 0; border-color: transparent; background: none; }
+#theme::before {
+  content: "";
+  display: block;
+  height: 2.125rem;
+  border: 1px solid var(--muted);
+  border-radius: 2rem;
+  background: radial-gradient(circle at 1rem 50%, #ffc93c .65rem, #0000 .7rem) var(--paper);
+}
+#theme[aria-checked="true"]::before {
+  background: radial-gradient(circle at 2.75rem 40%, var(--paper) .6rem, #0000 .65rem), radial-gradient(circle at 3.1rem 50%, #ffe9a8 .65rem, #0000 .7rem) var(--paper);
+}
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 

@@ -11,6 +11,9 @@ const EMPTY_TEXT = {
 const unread = new Set();
 let filter = 'WAITING';
 let openId = null;
+let shownFilter = null;
+/** Lúc từng phiếu xuất hiện trong danh sách đang xem, 0 là có sẵn từ đầu. */
+const arrivedAt = new Map();
 
 export function startConversations() {
   listen(`/topic/shops/${currentUser().shopId}`, {
@@ -38,6 +41,11 @@ async function loadList() {
       api('/api/conversations?status=WAITING&size=1'),
     ]);
     if (status !== filter) return; // người dùng đã chuyển sang danh sách khác trong lúc chờ
+    if (filter !== shownFilter) arrivedAt.clear();
+    for (const { id } of list.content) {
+      if (!arrivedAt.has(id)) arrivedAt.set(id, filter === shownFilter ? Date.now() : 0);
+    }
+    shownFilter = filter;
     const total = list.page.totalElements;
     $('waiting-count').textContent = waiting.page.totalElements || '';
     $('conversation-list').replaceChildren(...list.content.map(toRow));
@@ -57,6 +65,12 @@ function toRow({ id, status, assignedTo, updatedAt }) {
       element('span', unread.has(id) ? { className: 'unread', text: 'Có tin mới' } : { text: note }),
       element('time', { text: formatTime(updatedAt) })));
   button.type = 'button';
+  // Một khách mới gây ra vài lần vẽ lại danh sách liền nhau, nên phải chạy tiếp hiệu ứng chứ không chạy lại từ đầu
+  const age = Date.now() - arrivedAt.get(id);
+  if (age < 400) {
+    button.classList.add('arriving');
+    button.style.animationDelay = `-${age}ms`;
+  }
   button.setAttribute('aria-current', id === openId);
   button.addEventListener('click', () => openThread(id));
   return element('li', {}, button);

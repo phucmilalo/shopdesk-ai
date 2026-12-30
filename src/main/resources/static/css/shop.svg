@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 20 600 220">
+  <!-- Trang nhúng hình bằng <use>, nên các biến màu lấy từ trang và đổi theo chế độ sáng/tối -->
+  <g id="shop" fill="var(--cloth)" stroke="var(--outline)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Giá treo -->
+    <path fill="none" d="M40 238V34H340V238M22 238H58M322 238H358"/>
+    <path fill="none" d="M100 34v14M190 34v14M280 34v14"/>
+    <path fill="var(--pink)" d="M86 50q14 13 28 0l17 6 21 30-17 11-7-9v64H72V88l-7 9-17-11 21-30z"/>
+    <path d="M176 50q14 13 28 0l17 6 21 30-17 11-7-9v64h-56V88l-7 9-17-11 21-30z"/>
+    <path fill="none" stroke="var(--stripe)" d="M164 104h52M164 120h52M164 136h52"/>
+    <path fill="var(--blue)" d="M268 50q12 11 24 0l12 6-5 44 25 88h-88l25-88-5-44z"/>
+    <path fill="none" d="M261 100h38"/>
+    <!-- Thùng hàng dán phiếu gửi -->
+    <path fill="var(--blue)" d="M378 146h124v92H378z"/>
+    <path d="M428 146h24v28h-24z"/>
+    <path d="M392 196h42v28h-42z"/>
+    <path fill="none" stroke="var(--stripe)" stroke-width="3" d="M400 206h26M400 215h16"/>
+    <path fill="var(--pink)" d="M394 90h84v56h-84z"/>
+    <path d="M426 90h20v18h-20z"/>
+    <!-- Điện thoại có tin nhắn, ban đêm thì màn hình sáng -->
+    <rect x="524" y="138" width="56" height="100" rx="9" fill="var(--floor)"/>
+    <path fill="var(--screen)" d="M533 150h38v70h-38z"/>
+    <path fill="var(--pink)" d="M516 62h60q10 0 10 10v28q0 10-10 10h-14l-12 16v-16h-34q-10 0-10-10V72q0-10 10-10z"/>
+    <path stroke-width="8" d="M528 86h.1M546 86h.1M564 86h.1"/>
+    <path d="M8 238h584"/>
+  </g>
+</svg>
