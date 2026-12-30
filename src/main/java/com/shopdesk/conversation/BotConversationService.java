@@ -3,6 +3,7 @@ package com.shopdesk.conversation;
 import java.time.Instant;
 import java.util.List;
 
+import com.shopdesk.shop.ShopService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,12 +16,14 @@ public class BotConversationService {
 
     private final ConversationRepository conversations;
     private final MessageRepository messages;
+    private final ShopService shops;
     private final ApplicationEventPublisher events;
 
-    BotConversationService(ConversationRepository conversations, MessageRepository messages,
+    BotConversationService(ConversationRepository conversations, MessageRepository messages, ShopService shops,
             ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
+        this.shops = shops;
         this.events = events;
     }
 
@@ -31,6 +34,11 @@ public class BotConversationService {
             return List.of();
         }
         return messages.findByConversationIdOrderById(id).stream().map(MessageResponse::from).toList();
+    }
+
+    /** Gọi ngay trước khi nhờ AI. Trả về false nếu shop đã tắt bot hoặc hết lượt hôm nay. */
+    public boolean tryUseAiReply(long shopId) {
+        return shops.tryUseAiReply(shopId, Instant.now());
     }
 
     /** Chỉ dành cho phần xử lý nền lúc khởi động, nên lấy của mọi shop. */

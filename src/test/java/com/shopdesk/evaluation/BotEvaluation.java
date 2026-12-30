@@ -123,7 +123,6 @@ class BotEvaluation {
         botWarnings.list.clear();
         gemini.lastText = null;
         Visitor visitor = visitors.start(owner);
-        jdbc.update("UPDATE conversations SET status = 'BOT' WHERE id = ?", visitor.conversationId());
         List<Reply> replies = new ArrayList<>();
         boolean handedOff = false;
         String failure = null;

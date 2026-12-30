@@ -137,6 +137,18 @@ class AssistantTest {
 
         verifyHandedOff(1);
         verifyNoInteractions(search, writer);
+        verify(conversations, never()).tryUseAiReply(anyLong());
+    }
+
+    @Test
+    void noAiReplyLeftGoesToAnAgentWithoutCallingAi() {
+        assistantSees(customer(1, "Đổi hàng được không?"));
+        when(conversations.tryUseAiReply(SHOP)).thenReturn(false);
+
+        assistant.respond(SHOP, CONVERSATION);
+
+        verifyHandedOff(1);
+        verifyNoInteractions(search, writer);
     }
 
     @ParameterizedTest
@@ -247,6 +259,7 @@ class AssistantTest {
 
     private void assistantSees(MessageResponse... history) {
         when(conversations.history(SHOP, CONVERSATION)).thenReturn(List.of(history));
+        when(conversations.tryUseAiReply(SHOP)).thenReturn(true);
         when(search.search(anyLong(), anyString())).thenReturn(
                 List.of(new Passage(9, "Đổi trả", "Đổi trong 7 ngày"), new Passage(9, "Đổi trả", "Còn tem")));
     }

@@ -2,7 +2,7 @@
 
 Dịch vụ web giúp nhiều shop online trả lời khách: chatbot trả lời trước dựa trên tài liệu của shop, nhân viên tiếp quản khi bot không chắc.
 
-**Đang làm.** Hiện có: đăng ký, đăng nhập, quản lý nhân viên, quản lý tài liệu, nhập đơn hàng từ CSV, chat trực tiếp giữa khách và nhân viên, tách dữ liệu từng shop.
+**Đang làm.** Hiện có: đăng ký, đăng nhập, quản lý nhân viên, quản lý tài liệu, nhập đơn hàng từ CSV, chatbot trả lời khách theo tài liệu và tra đơn hàng, bật tắt chatbot, chat trực tiếp giữa khách và nhân viên, tách dữ liệu từng shop.
 
 Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL, pgvector, Spring AI, Flyway, Testcontainers, GitHub Actions.
 

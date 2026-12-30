@@ -101,7 +101,8 @@ class Assistant {
             return;
         }
         try {
-            if (!needsAgent(history) && reply(shopId, conversationId, history)) {
+            if (!needsAgent(history) && conversations.tryUseAiReply(shopId)
+                    && reply(shopId, conversationId, history)) {
                 return;
             }
         } catch (RuntimeException e) {

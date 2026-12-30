@@ -5,6 +5,7 @@ import { $, element, formatTime, run, showError, showMessage, submitOnEnter } fr
 const PAGE_SIZE = 50;
 const EMPTY_TEXT = {
   WAITING: 'Không có khách nào đang chờ. Bấm "Chép link chat" rồi gửi link cho khách để họ nhắn tới.',
+  BOT: 'Trợ lý tự động không đang trả lời khách nào.',
   ASSIGNED: 'Chưa có hội thoại nào đang hỗ trợ. Nhận một khách từ hàng chờ để bắt đầu.',
   CLOSED: 'Chưa có hội thoại nào kết thúc.',
 };
@@ -58,11 +59,12 @@ async function loadList() {
 
 function toRow({ id, status, assignedTo, updatedAt }) {
   const owner = assignedTo === currentUser().userId ? 'Bạn phụ trách' : 'Đồng nghiệp phụ trách';
-  const note = { WAITING: 'Đang chờ nhân viên', ASSIGNED: owner, CLOSED: 'Đã kết thúc' }[status];
+  const note = { WAITING: 'Đang chờ nhân viên', BOT: 'Trợ lý đang trả lời', ASSIGNED: owner, CLOSED: 'Đã kết thúc' }[status];
+  const needsReading = unread.has(id) && status !== 'BOT'; // trợ lý đang lo thì nhân viên chưa cần đọc
   const button = element('button', { className: `ticket ${status}` },
     element('strong', { text: `#${id}` }),
     element('span', {},
-      element('span', unread.has(id) ? { className: 'unread', text: 'Có tin mới' } : { text: note }),
+      element('span', needsReading ? { className: 'unread', text: 'Có tin mới' } : { text: note }),
       element('time', { text: formatTime(updatedAt) })));
   button.type = 'button';
   // Một khách mới gây ra vài lần vẽ lại danh sách liền nhau, nên phải chạy tiếp hiệu ứng chứ không chạy lại từ đầu

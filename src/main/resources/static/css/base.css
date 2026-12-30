@@ -57,7 +57,7 @@
 
 /* Màu theo việc cần làm: hồng là đang chờ shop, xanh là đang tiến hành, trắng là đã xong */
 .WAITING, .PENDING { --slip: var(--pink); }
-.ASSIGNED, .SHIPPING, .PROCESSING { --slip: var(--blue); }
+.BOT, .ASSIGNED, .SHIPPING, .PROCESSING { --slip: var(--blue); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
