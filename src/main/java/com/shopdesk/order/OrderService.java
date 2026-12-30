@@ -2,6 +2,7 @@ package com.shopdesk.order;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import com.shopdesk.common.CurrentShop;
 import org.springframework.data.domain.Page;
@@ -39,6 +40,13 @@ public class OrderService {
                 ? orders.findByShopId(shopId, pageable)
                 : orders.findByShopIdAndStatus(shopId, status, pageable);
         return found.map(OrderResponse::from);
+    }
+
+    /** Tra đơn cho khách. Khách không đăng nhập nên shopId do nơi gọi truyền vào, lấy từ hội thoại. */
+    @Transactional(readOnly = true)
+    public Optional<OrderResponse> find(long shopId, String code, String phone) {
+        return orders.findFirstByShopIdAndCodeIgnoreCaseAndCustomerPhoneOrderByIdDesc(
+                shopId, code.strip(), OrderCsv.normalizePhone(phone)).map(OrderResponse::from);
     }
 
     @Transactional
