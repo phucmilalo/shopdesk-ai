@@ -12,7 +12,7 @@ One deployment serves many shops, and each shop sees only its own data. The user
 | --- | --- |
 | Customer, no account | Open the shop's chat link, ask questions, see the source of each answer, ask for a person |
 | Staff | Watch the queue, claim a conversation, reply in real time, close it |
-| Shop owner | Everything staff can do, plus manage documents, import orders from CSV, add staff, switch the bot on or off, see 7-day statistics |
+| Shop owner | Everything staff can do, plus manage documents, import orders from CSV, add staff, switch the bot on or off, see 7-day statistics, sign in with Google |
 
 ## How a message is answered
 
@@ -39,6 +39,7 @@ flowchart LR
 - **The daily AI limit is one SQL statement** that checks and increments together, so parallel messages cannot exceed 200 replies per shop.
 - **Every query on shop data filters by shop.** Data of another shop returns 404, not 403, so its existence is not revealed.
 - **Refresh tokens work once** and live in an `HttpOnly`, `SameSite=Strict` cookie. Only their hash is stored.
+- **Google sign-in must be linked first.** The owner signs in with a password and links the account once. Accounts are never matched by email, because emails are not verified at registration.
 
 The code is split by module: `shop`, `auth`, `knowledge`, `order`, `conversation`, `realtime`, `assistant`. A module calls another module's service, never its repository. `conversation` does not know about the bot or WebSocket; it publishes events that they listen to.
 
@@ -68,6 +69,8 @@ docker compose up --build
 Open http://localhost:8080, create a shop, click **Chép link chat** (copy chat link) and open that link in another browser to chat as a customer. The API is documented at http://localhost:8080/swagger-ui.html.
 
 Without a Gemini key everything works except the bot, which passes every customer to staff. To enable it, put a key in `GEMINI_API_KEY` in `.env`. Google may use content sent on the free tier, so use sample data only.
+
+Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Create a web client in Google Cloud with the redirect URI `http://localhost:8080/login/oauth2/code/google`, or the same path on your own HTTPS address.
 
 To load a sample shop (`quan-ao` for clothes, `my-pham` for cosmetics) into the running app, with JDK 21:
 
@@ -115,6 +118,7 @@ Set the last two only if the proxy always overwrites `X-Real-IP`, `X-Forwarded-P
 
 ## Known limits
 
-- Rate limits and the bot's work queue are in memory, so the app runs as a single instance.
+- Rate limits, the bot's work queue and unfinished Google sign-ins are in memory, so the app runs as a single instance.
 - One customer can use up a shop's daily AI replies. Other customers are then passed to staff.
 - Emails are not verified at registration.
+- A linked Google account can be replaced but not removed.
