@@ -71,6 +71,36 @@ class RealtimeTest {
     }
 
     @Test
+    void bothSidesSeeReceiptsRightAway() throws Exception {
+        Account owner = accounts.registerOwnerWithoutBot();
+        Visitor visitor = visitors.start(owner);
+        int message = JsonPath.read(
+                visitors.send(visitor, "Xin chào").andReturn().getResponse().getContentAsString(), "$.id");
+        BlockingQueue<String> visitorInbox = listen(conversationTopic(visitor), "X-Visitor-Token", visitor.token());
+        BlockingQueue<String> staffInbox = listen(shopTopic(owner), "Authorization", owner.bearer());
+
+        mvc.perform(post("/api/conversations/delivered").header("Authorization", owner.bearer()));
+        assertReceipt(visitorInbox, "AGENT", message, false);
+        assertReceipt(staffInbox, "AGENT", message, false);
+
+        visitors.acknowledge(visitor, message, true);
+        assertReceipt(staffInbox, "CUSTOMER", message, true);
+
+        // Báo lại lần nữa thì không có gì mới để đẩy đi
+        visitors.acknowledge(visitor, message, true);
+        visitors.send(visitor, "Tin sau");
+        assertThat(JsonPath.<String>read(staffInbox.poll(5, TimeUnit.SECONDS), "$.message.content")).isEqualTo("Tin sau");
+    }
+
+    private static void assertReceipt(BlockingQueue<String> inbox, String reader, int messageId, boolean seen)
+            throws Exception {
+        String update = inbox.poll(5, TimeUnit.SECONDS);
+        assertThat(JsonPath.<String>read(update, "$.receipt.reader")).isEqualTo(reader);
+        assertThat(JsonPath.<Integer>read(update, "$.receipt.messageId")).isEqualTo(messageId);
+        assertThat(JsonPath.<Boolean>read(update, "$.receipt.seen")).isEqualTo(seen);
+    }
+
+    @Test
     void visitorCannotListenToOthers() throws Exception {
         Account owner = accounts.registerOwner();
         Visitor visitor = visitors.start(owner);

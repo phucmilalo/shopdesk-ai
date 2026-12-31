@@ -1,6 +1,6 @@
 import { listen } from './realtime.js';
 import { accessToken, api, currentUser } from './session.js';
-import { $, element, formatTime, run, showError, showMessage, submitOnEnter } from './ui.js';
+import { $, element, formatTime, run, showError, showMessage, submitOnEnter, trackReceipts } from './ui.js';
 
 const PAGE_SIZE = 50;
 const EMPTY_TEXT = {
@@ -16,21 +16,42 @@ let shownFilter = null;
 let loadFailed = false;
 /** Lúc từng phiếu xuất hiện trong danh sách đang xem, 0 là có sẵn từ đầu. */
 const arrivedAt = new Map();
+const receipts = trackReceipts($('messages'));
+/** Tin mới nhất của khách trong hội thoại đang mở. */
+let lastFromCustomer = 0;
 
 export function startConversations() {
   listen(`/topic/shops/${currentUser().shopId}`, {
     getHeaders: async () => ({ Authorization: `Bearer ${await accessToken()}` }),
     onConnected: refresh,
-    onUpdate: ({ conversationId, status, message }) => {
+    onUpdate: ({ conversationId, status, message, receipt }) => {
+      if (receipt) {
+        if (conversationId === openId && receipt.reader === 'CUSTOMER') {
+          receipts.update({ [receipt.seen ? 'seen' : 'delivered']: receipt.messageId });
+        }
+        return;
+      }
       if (message && conversationId === openId) show(message);
       else if (message?.sender === 'CUSTOMER') unread.add(conversationId);
+      if (message?.sender === 'CUSTOMER') acknowledge();
       if (status && conversationId === openId) loadThread();
       loadList();
     },
   });
+  addEventListener('hashchange', acknowledge); // từ tab khác quay lại thì hội thoại đang mở mới hiện ra
+}
+
+/** Báo cho khách biết shop đã nhận, hoặc đã xem nếu hội thoại đang hiện. Lỗi thì bỏ qua: lần tải lại sau sẽ báo lại. */
+function acknowledge() {
+  const isReading = lastFromCustomer && !document.hidden && $('messages').offsetParent;
+  if (isReading) {
+    api(`/api/conversations/${openId}/seen`, { method: 'POST', body: { messageId: lastFromCustomer } }).catch(() => {});
+  }
+  api('/api/conversations/delivered', { method: 'POST' }).catch(() => {});
 }
 
 function refresh() {
+  acknowledge();
   loadList();
   if (openId) loadThread();
 }
@@ -84,7 +105,9 @@ function toRow({ id, status, assignedTo, updatedAt }) {
 
 function openThread(id) {
   openId = id;
+  lastFromCustomer = 0;
   $('messages').replaceChildren();
+  receipts.reset();
   $('content').value = '';
   $('thread-title').textContent = `Khách #${id}`;
   $('thread').hidden = false;
@@ -95,7 +118,7 @@ function openThread(id) {
 async function loadThread() {
   const id = openId;
   try {
-    const { status, assignedToMe, messages } = await api(`/api/conversations/${id}/messages`);
+    const { status, assignedToMe, receipts: read, messages } = await api(`/api/conversations/${id}/messages`);
     if (id !== openId) return; // đã mở hội thoại khác trong lúc chờ
     unread.delete(id);
     $('claim').hidden = status !== 'WAITING' && status !== 'BOT';
@@ -104,6 +127,8 @@ async function loadThread() {
     $('thread-note').textContent = status === 'CLOSED' ? 'Hội thoại đã kết thúc.'
       : status === 'ASSIGNED' && !assignedToMe ? 'Đồng nghiệp đang phụ trách hội thoại này.' : '';
     messages.forEach(show); // sau khi hiện ô nhập, vì ô nhập làm khung tin thấp đi và che tin cuối
+    receipts.update(read);
+    acknowledge();
     loadList();
   } catch (error) {
     showError(error.message);
@@ -112,6 +137,8 @@ async function loadThread() {
 
 function show(message) {
   showMessage($('messages'), message, message.sender !== 'CUSTOMER');
+  if (message.sender === 'CUSTOMER') lastFromCustomer = Math.max(lastFromCustomer, message.id);
+  receipts.update();
 }
 
 $('filters').addEventListener('click', event => {
@@ -124,6 +151,7 @@ $('filters').addEventListener('click', event => {
 
 $('back').addEventListener('click', () => {
   openId = null;
+  lastFromCustomer = 0;
   $('thread').hidden = true;
   loadList();
 });

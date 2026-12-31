@@ -10,7 +10,7 @@ One deployment serves many shops, and each shop sees only its own data. The user
 
 | Who | Can do |
 | --- | --- |
-| Customer, no account | Open the shop's chat link, ask questions, see the source of each answer, ask for a person |
+| Customer, no account | Open the shop's chat link, ask questions, see the source of each answer, see when a message is delivered and seen, ask for a person |
 | Staff | Watch the queue, claim a conversation, reply in real time, close it |
 | Shop owner | Everything staff can do, plus manage documents, import orders from CSV, add staff, switch the bot on or off, see 7-day statistics, sign in with Google |
 

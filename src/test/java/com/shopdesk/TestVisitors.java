@@ -63,6 +63,14 @@ public class TestVisitors {
                 .header("X-Visitor-Token", visitor.token()));
     }
 
+    /** Báo đã nhận, hoặc đã xem, mọi tin tới messageId. */
+    public ResultActions acknowledge(Visitor visitor, int messageId, boolean seen) throws Exception {
+        return mvc.perform(post("/api/public/conversations/{id}/receipts", visitor.conversationId())
+                .header("X-Visitor-Token", visitor.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JsonMapper.shared().writeValueAsString(Map.of("messageId", messageId, "seen", seen))));
+    }
+
     /** action là "handoff" hoặc "close". */
     public ResultActions act(Visitor visitor, String action) throws Exception {
         return mvc.perform(post("/api/public/conversations/{id}/" + action, visitor.conversationId())
