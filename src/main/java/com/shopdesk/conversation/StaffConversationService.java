@@ -46,6 +46,7 @@ public class StaffConversationService {
         Conversation conversation = conversations.findByIdAndShopId(id, currentShop.shopId())
                 .orElseThrow(StaffConversationService::notFound);
         return new StaffConversationView(conversation.getStatus(), conversation.isAssignedTo(currentShop.userId()),
+                conversation.getCustomerReceipts(),
                 messages.findByConversationIdOrderById(id).stream().map(MessageResponse::from).toList());
     }
 
@@ -63,6 +64,30 @@ public class StaffConversationService {
         MessageResponse message = MessageResponse.from(messages.save(new Message(id, SenderType.AGENT, content)));
         events.publishEvent(new MessageSent(currentShop.shopId(), id, message));
         return message;
+    }
+
+    /** Màn hình của một nhân viên vừa tải hoặc vừa nhận tin mới, nên mọi tin của khách coi như đã tới shop. */
+    @Transactional
+    public void markDelivered() {
+        long shopId = currentShop.shopId();
+        for (UndeliveredConversation waiting : conversations.findUndeliveredToStaff(shopId)) {
+            if (conversations.markDeliveredToStaff(waiting.id(), shopId, waiting.lastMessageId()) == 1) {
+                events.publishEvent(new ReceiptChanged(
+                        shopId, waiting.id(), SenderType.AGENT, waiting.lastMessageId(), false));
+            }
+        }
+    }
+
+    /** Ai trong shop mở ra đọc cũng tính là shop đã xem. */
+    @Transactional
+    public void markSeen(long id, long messageId) {
+        long shopId = currentShop.shopId();
+        if (!conversations.existsByIdAndShopId(id, shopId)) {
+            throw notFound();
+        }
+        if (conversations.markSeenByStaff(id, shopId, messageId) == 1) {
+            events.publishEvent(new ReceiptChanged(shopId, id, SenderType.AGENT, messageId, true));
+        }
     }
 
     /** Ai trong shop cũng đóng được, để hội thoại không bị kẹt khi người phụ trách vắng mặt. */

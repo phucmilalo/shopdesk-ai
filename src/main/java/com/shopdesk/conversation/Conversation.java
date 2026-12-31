@@ -39,6 +39,11 @@ class Conversation {
 
     private int failedOrderLookups;
 
+    private long deliveredToCustomer;
+    private long seenByCustomer;
+    private long deliveredToStaff;
+    private long seenByStaff;
+
     @Column(updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -69,5 +74,13 @@ class Conversation {
 
     ConversationStatus getStatus() {
         return status;
+    }
+
+    Receipts getCustomerReceipts() {
+        return new Receipts(deliveredToCustomer, seenByCustomer);
+    }
+
+    Receipts getStaffReceipts() {
+        return new Receipts(deliveredToStaff, seenByStaff);
     }
 }

@@ -24,6 +24,9 @@ class StaffConversationController {
     record StaffMessage(@NotBlank @Size(max = 4000) String content) {
     }
 
+    record SeenMessage(long messageId) {
+    }
+
     private final StaffConversationService conversations;
 
     StaffConversationController(StaffConversationService conversations) {
@@ -53,6 +56,18 @@ class StaffConversationController {
     @ResponseStatus(HttpStatus.CREATED)
     MessageResponse send(@PathVariable long id, @Valid @RequestBody StaffMessage message) {
         return conversations.send(id, message.content());
+    }
+
+    @PostMapping("/delivered")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void markDelivered() {
+        conversations.markDelivered();
+    }
+
+    @PostMapping("/{id}/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void markSeen(@PathVariable long id, @RequestBody SeenMessage message) {
+        conversations.markSeen(id, message.messageId());
     }
 
     @PostMapping("/{id}/close")

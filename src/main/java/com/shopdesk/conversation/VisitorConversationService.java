@@ -52,7 +52,7 @@ public class VisitorConversationService {
     @Transactional(readOnly = true)
     public ConversationHistory read(long id, String visitorToken) {
         Conversation conversation = find(id, visitorToken);
-        return new ConversationHistory(conversation.getStatus(),
+        return new ConversationHistory(conversation.getStatus(), conversation.getStaffReceipts(),
                 messages.findByConversationIdOrderById(id).stream().map(MessageResponse::from).toList());
     }
 
@@ -72,6 +72,17 @@ public class VisitorConversationService {
         MessageResponse message = MessageResponse.from(messages.save(new Message(id, SenderType.CUSTOMER, content)));
         events.publishEvent(new MessageSent(shopId, id, message));
         return message;
+    }
+
+    /** Trang chat của khách đã nhận, hoặc khách đã xem, mọi tin tới messageId. */
+    @Transactional
+    public void acknowledge(long id, String visitorToken, long messageId, boolean seen) {
+        long shopId = find(id, visitorToken).getShopId();
+        int updated = seen ? conversations.markSeenByCustomer(id, messageId)
+                : conversations.markDeliveredToCustomer(id, messageId);
+        if (updated == 1) {
+            events.publishEvent(new ReceiptChanged(shopId, id, SenderType.CUSTOMER, messageId, seen));
+        }
     }
 
     @Transactional

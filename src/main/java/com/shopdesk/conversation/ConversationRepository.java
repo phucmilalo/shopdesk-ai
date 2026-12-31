@@ -86,6 +86,52 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
             """)
     int closeIfAssigned(long id, long shopId, Instant now);
 
+    /*
+     * Bốn câu dưới chỉ tăng chứ không giảm, vì các lần báo có thể tới sai thứ tự. Trả về 0 nếu không có gì mới.
+     * messageId do trình duyệt gửi nên phải là tin của chính hội thoại này.
+     */
+
+    @Modifying
+    @Query("""
+            update Conversation c set c.deliveredToCustomer = :messageId
+            where c.id = :id and c.deliveredToCustomer < :messageId
+            and exists (select 1 from Message m where m.id = :messageId and m.conversationId = c.id)
+            """)
+    int markDeliveredToCustomer(long id, long messageId);
+
+    @Modifying
+    @Query("""
+            update Conversation c set c.seenByCustomer = :messageId
+            where c.id = :id and c.seenByCustomer < :messageId
+            and exists (select 1 from Message m where m.id = :messageId and m.conversationId = c.id)
+            """)
+    int markSeenByCustomer(long id, long messageId);
+
+    @Modifying
+    @Query("""
+            update Conversation c set c.deliveredToStaff = :messageId
+            where c.id = :id and c.shopId = :shopId and c.deliveredToStaff < :messageId
+            and exists (select 1 from Message m where m.id = :messageId and m.conversationId = c.id)
+            """)
+    int markDeliveredToStaff(long id, long shopId, long messageId);
+
+    @Modifying
+    @Query("""
+            update Conversation c set c.seenByStaff = :messageId
+            where c.id = :id and c.shopId = :shopId and c.seenByStaff < :messageId
+            and exists (select 1 from Message m where m.id = :messageId and m.conversationId = c.id)
+            """)
+    int markSeenByStaff(long id, long shopId, long messageId);
+
+    /** Hội thoại có tin của khách mà chưa màn hình nào của shop nhận. Xếp theo id để hai nhân viên không khóa chéo nhau. */
+    @Query("""
+            select new com.shopdesk.conversation.UndeliveredConversation(c.id, max(m.id))
+            from Conversation c join Message m on m.conversationId = c.id
+            where c.shopId = :shopId and c.status <> CLOSED and m.senderType = CUSTOMER and m.id > c.deliveredToStaff
+            group by c.id order by c.id
+            """)
+    List<UndeliveredConversation> findUndeliveredToStaff(long shopId);
+
     /** Trả về 0 nếu đã sai đủ số lần cho phép. */
     @Modifying
     @Query("""

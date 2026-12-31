@@ -29,6 +29,9 @@ class VisitorConversationController {
     record VisitorMessage(@NotBlank @Size(max = 1000) String content) {
     }
 
+    record VisitorReceipt(long messageId, boolean seen) {
+    }
+
     private final VisitorConversationService conversations;
 
     // Mỗi hội thoại mới chiếm một chỗ trong hàng chờ. Để 20 vì nhiều khách dùng mạng di động có thể chung một IP
@@ -58,6 +61,13 @@ class VisitorConversationController {
     MessageResponse send(@PathVariable long id, @RequestHeader(VISITOR_TOKEN) String token,
             @Valid @RequestBody VisitorMessage message) {
         return conversations.send(id, token, message.content());
+    }
+
+    @PostMapping("/conversations/{id}/receipts")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void acknowledge(@PathVariable long id, @RequestHeader(VISITOR_TOKEN) String token,
+            @RequestBody VisitorReceipt receipt) {
+        conversations.acknowledge(id, token, receipt.messageId(), receipt.seen());
     }
 
     @PostMapping("/conversations/{id}/handoff")

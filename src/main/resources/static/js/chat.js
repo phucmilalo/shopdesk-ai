@@ -1,6 +1,6 @@
 import { request } from './http.js';
 import { listen } from './realtime.js';
-import { $, run, showError, showMessage, submitOnEnter } from './ui.js';
+import { $, run, showError, showMessage, submitOnEnter, trackReceipts } from './ui.js';
 
 const shopKey = new URLSearchParams(location.search).get('shop') ?? '';
 const shopPath = `/api/public/shops/${encodeURIComponent(shopKey)}`;
@@ -21,7 +21,19 @@ const conversationApi = (action, options) => request(`/api/public/conversations/
   ...options, headers: { 'X-Visitor-Token': conversation.token },
 });
 
-const show = message => showMessage($('messages'), message, message.sender === 'CUSTOMER');
+const receipts = trackReceipts($('messages'));
+
+function show(message) {
+  showMessage($('messages'), message, message.sender === 'CUSTOMER');
+  receipts.update();
+}
+
+/** Báo cho shop biết khách đã nhận, hoặc đã xem nếu trang đang mở. Lỗi thì bỏ qua: lần tải lại sau sẽ báo lại. */
+function acknowledge(messages) {
+  const last = messages.findLast(({ sender }) => sender !== 'CUSTOMER');
+  if (!last) return;
+  conversationApi('receipts', { method: 'POST', body: { messageId: last.id, seen: !document.hidden } }).catch(() => {});
+}
 
 function showStatus(status) {
   $('status').textContent = STATUS_TEXT[status] ?? '';
@@ -37,6 +49,8 @@ async function reload() {
     const history = await conversationApi('messages');
     showStatus(history.status);
     history.messages.forEach(show);
+    receipts.update(history.receipts);
+    acknowledge(history.messages);
     if (reloadFailed) showError(null); // chỉ xóa lỗi do chính hàm này báo, không xóa lỗi gửi tin
     reloadFailed = false;
   } catch (error) {
@@ -52,7 +66,13 @@ function open() {
     onConnected: reload,
     onUpdate: update => {
       if (update.status) showStatus(update.status);
-      if (update.message) show(update.message);
+      if (update.message) {
+        show(update.message);
+        acknowledge([update.message]);
+      }
+      if (update.receipt?.reader === 'AGENT') {
+        receipts.update({ [update.receipt.seen ? 'seen' : 'delivered']: update.receipt.messageId });
+      }
     },
   });
 }
@@ -62,6 +82,7 @@ function reset() {
   conversation = null;
   localStorage.removeItem(storageKey);
   $('messages').replaceChildren();
+  receipts.reset();
   showStatus(null);
   showError(null);
 }

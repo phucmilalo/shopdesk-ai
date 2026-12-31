@@ -111,6 +111,12 @@ body {
 .message :is(time, small) { display: block; margin-top: .15rem; font-size: .8125rem; opacity: .85; }
 .message small { margin-top: .35rem; font-weight: 600; }
 
+/* Trạng thái nằm dưới bong bóng, chỉ hiện ở tin cuối */
+.message.mine { position: relative; }
+.message.mine:last-child { margin-bottom: 1.35rem; }
+.receipt { display: none; position: absolute; top: calc(100% + .15rem); right: .15rem; color: var(--muted); font-size: .8125rem; white-space: nowrap; }
+.message:last-child .receipt { display: block; }
+
 input, textarea, select {
   min-height: 2.75rem;
   padding: .6rem .8rem;

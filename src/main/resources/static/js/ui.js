@@ -51,9 +51,33 @@ export function showMessage(container, { id, content, sources, createdAt }, isMi
   const bubble = element('div', { className: isMine ? 'message mine' : 'message', text: content });
   if (sources?.length) bubble.append(element('small', { text: `Nguồn: ${sources.join(', ')}` }));
   bubble.append(time);
+  if (isMine) bubble.append(element('span', { className: 'receipt', text: 'Đã gửi' }));
   bubble.id = `m${id}`;
   container.append(bubble);
   container.scrollTop = container.scrollHeight;
+}
+
+/**
+ * Bên kia đã nhận và đã xem tới tin số mấy. Chỉ tăng, vì tin báo và lần tải lại có thể tới sai thứ tự.
+ * CSS chỉ hiện trạng thái khi tin của mình là tin cuối: bên kia đã trả lời thì không cần nữa.
+ */
+export function trackReceipts(container) {
+  let delivered = 0;
+  let seen = 0;
+  return {
+    reset() {
+      delivered = seen = 0;
+    },
+    update(news = {}) {
+      delivered = Math.max(delivered, news.delivered ?? 0);
+      seen = Math.max(seen, news.seen ?? 0);
+      const last = container.lastElementChild;
+      const label = last?.querySelector('.receipt');
+      if (!label) return;
+      const id = Number(last.id.slice(1));
+      label.textContent = id <= seen ? 'Đã xem' : id <= delivered ? 'Đã nhận' : 'Đã gửi';
+    },
+  };
 }
 
 /** Enter để gửi, Shift+Enter để xuống dòng. */
